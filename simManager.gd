@@ -30,6 +30,7 @@ var rest_lengths: PackedFloat32Array
 var compliances: PackedFloat32Array
 var lambdas: PackedFloat32Array
 var dist_constraint_max_only: PackedInt32Array
+var dist_constraint_3d : PackedInt32Array
 var activeDistConstraints: int = 0
 
 # angle constraints
@@ -112,6 +113,7 @@ func _ready() -> void:
 	compliances.resize(maxDistConstraints)
 	lambdas.resize(maxDistConstraints)
 	dist_constraint_max_only.resize(maxDistConstraints)
+	dist_constraint_3d.resize(maxDistConstraints)
 	
 	angle_constraint_left.resize(maxAngleConstraints)
 	angle_constraint_mid.resize(maxAngleConstraints)
@@ -305,8 +307,11 @@ func integrateParticles(dt: float, substep_ind: int) -> void:
 			
 func resolveDistanceConstraints(dt: float, iteration_ind: int) -> void:
 	for i in range(activeDistConstraints):
-		var p1 = Vector2(positions[constraint_a[i]].x, positions[constraint_a[i]].y)
-		var p2 = Vector2(positions[constraint_b[i]].x, positions[constraint_b[i]].y)
+		var p1 = positions[constraint_a[i]]
+		var p2 = positions[constraint_b[i]]
+		if not dist_constraint_3d[i]:
+			p1 = Vector3(p1.x, p1.y, 0)
+			p2 = Vector3(p2.x, p2.y, 0)
 		var alpha_bar = compliances[i] / (dt * dt)
 		var C = (p2 - p1).length() - rest_lengths[i]
 		if (C > 0 || dist_constraint_max_only[i]):
@@ -315,9 +320,8 @@ func resolveDistanceConstraints(dt: float, iteration_ind: int) -> void:
 			var w2 = invMassRadiiDamping[constraint_b[i]].x
 			var dL = (-C - alpha_bar * lambdas[i]) / (w1 + w2 + alpha_bar)
 			lambdas[i] = lambdas[i] + dL
-			var d = n * dL
-			positions[constraint_a[i]] += -w1 * Vector3(d.x, d.y, 0)
-			positions[constraint_b[i]] += w2 * Vector3(d.x, d.y, 0)
+			positions[constraint_a[i]] += -w1 * n * dL
+			positions[constraint_b[i]] += w2 * n * dL
 			isColliding[constraint_a[i]] = 1
 			isColliding[constraint_b[i]] = 1
 			# TODO: should be added back?
@@ -479,13 +483,14 @@ func addKinematicParticle(p: Vector2, r: float, parent_a: int = -1, parent_b: in
 	return activeParticles - 1
 	
 # rigid compliance = 0, flexible is larger
-func addDistanceConstraint(i: int, j:int, rest_length: float, compliance: float, max_only: int = 1) -> int:
+func addDistanceConstraint(i: int, j:int, rest_length: float, compliance: float, max_only: int = 1, is_3d: int = 0) -> int:
 	constraint_a[activeDistConstraints] = i
 	constraint_b[activeDistConstraints] = j
 	rest_lengths[activeDistConstraints] = rest_length
 	compliances[activeDistConstraints] = compliance
 	lambdas[activeDistConstraints] = 0.0
 	dist_constraint_max_only[activeDistConstraints] = max_only
+	dist_constraint_3d[activeDistConstraints] = is_3d
 	activeDistConstraints += 1
 	return activeDistConstraints - 1
 	

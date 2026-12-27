@@ -120,7 +120,7 @@ func _ready() -> void:
 			print("Flipper Attach: ", flipper_attachment_0_angle[i])
 			flipper_particles.append(sim_manager.addKinematicParticle(sim_manager.get_position_2d(bodyNodeIndices[ind_low]) + Vector2(-diff * body_node_dist, offset_y), flipper_kinematic_radius, bodyNodeIndices[ind_low], bodyNodeIndices[ind_high], body_collision_compliance, creatureId))
 			flipper_particles.append(sim_manager.addParticle(sim_manager.get_position_2d(bodyNodeIndices[ind_low]) + Vector2(-diff * body_node_dist + x0, -y0), flipper_node_mass, flipper_outer_radius, 0, body_collision_compliance, creatureId))
-			sim_manager.addDistanceConstraint(flipper_particles[flipper_particles.size() - 1], flipper_particles[flipper_particles.size() - 2], flipper_radius - 2, body_distance_compliance, 0)
+			sim_manager.addDistanceConstraint(flipper_particles[flipper_particles.size() - 1], flipper_particles[flipper_particles.size() - 2], flipper_radius - 2, body_distance_compliance, 1, 1)
 			flipper_previous_ps.append(Vector3(x0, y0, sqrt(flipper_radius * flipper_radius - x0 * x0- y0 * y0)))
 			flipper_target_parents.append(bodyNodeIndices[ind_low])
 			flipper_target_parents.append(bodyNodeIndices[ind_high])
@@ -247,6 +247,16 @@ func _physics_process(delta: float) -> void:
 		flipper_target_vels[i] = target_vel
 		flipper_target_accels[i] = target_accel
 		
+		var pos_3d_raw = sim_manager.positions[flipper_particles[i * 2 + 1]] - sim_manager.positions[flipper_particles[i * 2]]
+		pos_3d_raw = Vector3(pos_3d_raw.x, -pos_3d_raw.y, pos_3d_raw.z)
+		var pos_3d = Vector3(Vector2(pos_3d_raw.x, pos_3d_raw.y).dot(ex), Vector2(pos_3d_raw.x, pos_3d_raw.y).dot(ey), pos_3d_raw.z)
+		if i % 2 == 0:
+			pos_3d = Vector3(pos_3d.x, cos(alpha) * pos_3d.y + sin(alpha) * pos_3d.z, -sin(alpha) * pos_3d.y +cos(alpha) * pos_3d.z)
+		else:
+			#dy * c - w * s,
+			#	dy * s + w * c
+			pos_3d = Vector3(pos_3d.x, cos(alpha) * pos_3d.y + sin(alpha) * pos_3d.z, sin(alpha) * pos_3d.y - cos(alpha) * pos_3d.z)
+		
 		var pos_2d_raw = sim_manager.get_position_2d(flipper_particles[i * 2 + 1]) - sim_manager.get_position_2d(flipper_particles[i * 2])
 		pos_2d_raw = Vector2(pos_2d_raw.x, -pos_2d_raw.y)
 		var pos_2d = Vector2(pos_2d_raw.dot(ex), pos_2d_raw.dot(ey))
@@ -364,6 +374,7 @@ func _physics_process(delta: float) -> void:
 		#	p = potential_ps[0]
 		if p.z < 0:
 			p = Vector3(p.x, p.y, 0)
+		p = pos_3d
 		var n_prev = flipper_previous_ps[i].normalized()
 		var n_new = p.normalized()
 
@@ -539,12 +550,12 @@ func _physics_process(delta: float) -> void:
 			#print("World p: ", ex_3d * p.x + u_3d * p.y + v_3d * p.z)
 		if a.length() > 1500.0:
 			a = a.normalized() * 1500.0
-		var F_apply_3d = flipper_node_mass * (ex_3d * a.x + u_3d * a.y + v_3d * a.z)
+		var F_apply_3d = (ex_3d * F.x + u_3d * F.y + v_3d * F.z)
+		F_apply_3d = Vector3(F_apply_3d.x, -F_apply_3d.y, F_apply_3d.z)
 		#var F_apply = flipper_node_mass * Vector2(
 		#	a.x * ex.x + a.y * ey.x,
 		#	-(a.x * ex.y + a.y * ey.y)
 		#) + flipper_node_mass * flipper_target_accels[i]
-		var F_apply = Vector2(F_apply_3d.x, -F_apply_3d.y) + flipper_node_mass * flipper_target_accels[i]
 		#var F_world = ex_3d * 20.0
 		#var F_apply = Vector2(F_world.x, -F_world.y)
 		#flipper_forces_debug[i] = Vector2(F_apply_3d.x, -F_apply_3d.y)
@@ -554,7 +565,7 @@ func _physics_process(delta: float) -> void:
 		#)
 		#F_apply = flipper_node_mass * flipper_target_accels[i]
 		
-		sim_manager.applyForce(flipper_particles[i * 2 + 1], F_apply)
+		sim_manager.applyForce3d(flipper_particles[i * 2 + 1], F_apply_3d)
 		#flipper_rolls[i] = target_rolls[target_ind]
 		flipper_omegas[i] = flipper_omegas[i] + (roll_accel / flipper_I) * delta
 		#if flipper_rolls[i] + flipper_omegas[i] * delta > PI:
@@ -604,7 +615,7 @@ func _on_draw() -> void:
 		#if sim_manager.isColliding[ind]:
 		#	color = drawColorCo
 		
-		draw_arc(flipper_targets[i] - position,10, 0, 2 * PI, 30, drawColorCol, -1.0, false)
+		#draw_arc(flipper_targets[i] - position,10, 0, 2 * PI, 30, drawColorCol, -1.0, false)
 		var start_pos = sim_manager.get_position_2d(flipper_particles[i * 2 + 1])
 		var start = Vector2(50 * (i + 1), 50 * (i + 1)) - position
 		start = start_pos - position
@@ -631,11 +642,11 @@ func _on_draw() -> void:
 			arrow_width
 		)
 
-	for i in range(flipper_particles.size()):
-		var ind: int = flipper_particles[i]
-		var color = drawColorDebug
-		if sim_manager.isColliding[ind]:
-			color = drawColorCol
-		#if sim_manager.isColliding[ind]:
-		#	color = drawColorCo
-		draw_arc(sim_manager.get_position_2d(ind) - position, sim_manager.invMassRadiiDamping[ind].y, 0, 2 * PI, 30, color, -1.0, false)
+	#for i in range(flipper_particles.size()):
+	#	var ind: int = flipper_particles[i]
+	#	var color = drawColorDebug
+	#	if sim_manager.isColliding[ind]:
+	#		color = drawColorCol
+	#	#if sim_manager.isColliding[ind]:
+	#	#	color = drawColorCo
+	#	draw_arc(sim_manager.get_position_2d(ind) - position, sim_manager.invMassRadiiDamping[ind].y, 0, 2 * PI, 30, color, -1.0, false)
