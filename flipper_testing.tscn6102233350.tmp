@@ -1,0 +1,81 @@
+[gd_scene format=3 uid="uid://dfin212lehwpr"]
+
+[ext_resource type="Shader" uid="uid://chwmwe626qxdq" path="res://3dcube.gdshader" id="1_vfbom"]
+[ext_resource type="Script" uid="uid://7brkyqc47sgp" path="res://flipper_test_3d.gd" id="1_xni7u"]
+[ext_resource type="Script" uid="uid://deskw3k6jxi5s" path="res://camera_3d_move.gd" id="2_k3vmh"]
+[ext_resource type="Texture2D" uid="uid://d226r5x7b5tpp" path="res://lakeside_sunrise_4k.exr" id="3_gwyh0"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_k3vmh"]
+size = Vector3(1, 1.0009613, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_gwyh0"]
+render_priority = 0
+shader = ExtResource("1_vfbom")
+shader_parameter/color_top = Color(1, 0, 0, 1)
+shader_parameter/color_bottom = Color(0, 1, 0, 1)
+shader_parameter/color_right = Color(0, 0, 1, 1)
+shader_parameter/color_left = Color(1, 1, 0, 1)
+shader_parameter/color_front = Color(0, 1, 1, 1)
+shader_parameter/color_back = Color(1, 0, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xni7u"]
+albedo_color = Color(1, 0.1329661, 0.050789297, 1)
+
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_vfbom"]
+panorama = ExtResource("3_gwyh0")
+
+[sub_resource type="Sky" id="Sky_gwyh0"]
+sky_material = SubResource("PanoramaSkyMaterial_vfbom")
+
+[sub_resource type="Environment" id="Environment_k3vmh"]
+background_mode = 2
+sky = SubResource("Sky_gwyh0")
+
+[node name="flipper_testing" type="Node3D" unique_id=977454517]
+
+[node name="flipper_test" type="MeshInstance3D" parent="." unique_id=321855178 node_paths=PackedStringArray("rotation_anchor", "end_center_obj", "target_obj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.27205443, -0.538, -0.0032744408)
+mesh = SubResource("BoxMesh_k3vmh")
+surface_material_override/0 = SubResource("ShaderMaterial_gwyh0")
+script = ExtResource("1_xni7u")
+rotation_anchor = NodePath("../rotation_anchor")
+end_center_obj = NodePath("../end_center")
+target_obj = NodePath("../target")
+phi_rest = 1.571
+theta_rest = 3.665
+phi_target = 2.356
+theta_target = -0.785
+R = 1.0
+width = 0.5
+height = 0.1
+m = 1.0
+damping = 5.0
+I_roll = 4.0
+damping_roll = 25.0
+K_roll = 70.0
+Kp_force = 10.0
+blend_distance = 2.0
+
+[node name="Node3D" type="Node3D" parent="." unique_id=1314607129]
+
+[node name="rotation_anchor" type="CSGSphere3D" parent="." unique_id=811986670]
+transform = Transform3D(0.23, 0, 0, 0, 0.23, 0, 0, 0, 0.23, 0, 0, -1.0778049)
+
+[node name="end_center" type="CSGSphere3D" parent="." unique_id=992899942]
+transform = Transform3D(0.13, 0, 0, 0, 0.13, 0, 0, 0, 0.13, 0.4821692, 0, -1.0778049)
+material_overlay = SubResource("StandardMaterial3D_xni7u")
+
+[node name="target" type="CSGSphere3D" parent="." unique_id=825216126]
+transform = Transform3D(0.13, 0, 0, 0, 0.13, 0, 0, 0, 0.13, 0.4821692, 0, -1.0778049)
+material_overlay = SubResource("StandardMaterial3D_xni7u")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=839664458]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.7257075)
+size = 3.353
+script = ExtResource("2_k3vmh")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1757548879]
+transform = Transform3D(0.34126344, -0.9115288, -0.22946557, 0.47262177, -0.04461974, 0.8801352, -0.81250715, -0.40880844, 0.4155812, -2.5459716, 1.3756702, -2.5089998)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1354617763]
+environment = SubResource("Environment_k3vmh")

@@ -1,0 +1,99 @@
+[gd_scene format=3 uid="uid://cmjr4148mnu5a"]
+
+[ext_resource type="Script" uid="uid://bbiyhkp3k0m35" path="res://test_creature_script.gd" id="1_0mi87"]
+[ext_resource type="Script" uid="uid://bmoktwsabkoo4" path="res://cosmetic_squid.gd" id="2_p6pwp"]
+
+[sub_resource type="Curve" id="Curve_kdubu"]
+_data = [Vector2(0, 0.06666672), 0.0, 5.137501, 0, 0, Vector2(0.5519481, 0.96825397), -0.035426594, -0.035426594, 0, 0, Vector2(0.7177616, 0.7939395), -3.9142869, -3.9142869, 0, 0, Vector2(0.729927, 0.69090915), 0.0, 0.0, 0, 0, Vector2(0.810219, 0.8727274), 0.0, 0.0, 0, 0, Vector2(1, 0.5878789), -0.5365854, 0.0, 0, 0]
+point_count = 6
+
+[sub_resource type="Curve" id="Curve_d21ai"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.17142862), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Curve" id="Curve_rj586"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.25060827, 1), 0.0, 0.0, 0, 0, Vector2(0.2919708, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.07272732), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="BoxMesh" id="BoxMesh_kdubu"]
+
+[sub_resource type="Curve" id="Curve_cj7xb"]
+_data = [Vector2(0, 0), 0.0, -0.1186146, 0, 0, Vector2(0.42606518, 0.47499996), 4.1952157, 4.1952157, 0, 0, Vector2(0.5060827, 1), 0.0, 0.0, 0, 0, Vector2(0.5889724, 0.46249998), -4.115415, -4.115415, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 5
+
+[sub_resource type="Curve" id="Curve_ht62w"]
+_data = [Vector2(0, 0.27499998), 0.0, 0.0, 0, 0, Vector2(0.9172932, 0.94374996), 1.5093749, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_nobap"]
+_data = [Vector2(0, 0.41250002), 0.0, 2.4937499, 0, 0, Vector2(0.9902676, 0.9939395), 1.4413118, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Curve" id="Curve_bmcrv"]
+_data = [Vector2(0, 0.018750072), 0.0, 5.818748, 0, 0, Vector2(0.4987469, 0.97499996), 0.0, 0.0, 0, 0, Vector2(1, 0), -5.65889, 0.0, 0, 0]
+point_count = 3
+
+[node name="squid" type="Node2D" unique_id=1481658730]
+script = ExtResource("1_0mi87")
+num_body_nodes = 8
+body_node_radius = 30.0
+body_node_mass = 1.0
+body_node_dist = 20.0
+drawColorDebug = Color(1, 0, 0, 1)
+drawColorCol = Color(0, 1, 0, 1)
+mouseDirForce = 15000.0
+body_node_damping = 7.0
+body_radius_curve = SubResource("Curve_kdubu")
+body_angle_compliance = 9.9999999999997e-07
+body_collision_compliance = 9.999999999999972e-06
+tentacle_start_radius = 15.0
+tentacle_start_offset = 10.0
+tentacle_ball_radius = 7.0
+tentacle_start_arc_deg = 120.0
+tentacle_length = 7
+tentacle_separation = 10.0
+tentacle_node_mass = 0.1
+tentacle_draw_color_debug = Color(0, 1, 0, 1)
+tentacle_longitudinal_force = 175.0
+tentacle_lateral_force_amplitude = 35.0
+tentacle_lateral_force_freq = 5.0
+tentacle_lateral_force_point_offset = 1.0
+tentacle_force_lerp_dir = 0.5
+tentacle_damping = 6.0
+body_angle_constraint_compliance = 9.999999999999972e-06
+tentacle_angle_constraint_bounds = 25.0
+tentacle_radius_curve = SubResource("Curve_d21ai")
+tentacle_separation_curve = SubResource("Curve_rj586")
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=1551834739]
+mesh = SubResource("BoxMesh_kdubu")
+script = ExtResource("2_p6pwp")
+body_resolution = 20
+head_cutoff = 0.75
+tentacle_resolution = 15
+mantle_color = Color(0.9882353, 1, 0.87058824, 0.70980394)
+body_color = Color(0.9882353, 1, 0.87058824, 1)
+mantle_noise_color = Color(0.3137255, 0.15283214, 0.13642286, 1)
+mantle_secondary_color = Color(0.7236601, 0.8117647, 0.76733583, 1)
+mantle_dot_color = Color(1, 0.96409225, 0.8563689, 1)
+fin_color = Color(0.9882353, 1, 0.87058824, 1)
+tentacle_tip_color = Color(0.7334559, 0.7421875, 0.64613974, 1)
+min_mantle_alpha = 0.2
+mantle_perlin_noise_scale = 10.0
+mantle_blur_strength = 0.5
+tentacle_color_noise_scale = 20.0
+crown_shape = SubResource("Curve_cj7xb")
+max_crown_height = 20.0
+crown_resolution = 20
+fin_uv_alpha_curve = SubResource("Curve_ht62w")
+body_in_mantle_shape = SubResource("Curve_nobap")
+body_in_mantle_start = 0.25
+fin_start = 0.06
+fin_end = 0.5
+fin_amplitude = 15.0
+fin_frequency = 3.0
+fin_response_curve = SubResource("Curve_bmcrv")
+fin_total_offset_time = 10.0
+fin_lowest_point = 3.0
+
+[connection signal="draw" from="." to="." method="_on_draw"]

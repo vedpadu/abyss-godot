@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://6r2770chlstd"]
+
+[ext_resource type="Script" uid="uid://j58spbl6evjm" path="res://sub_viewport.gd" id="1_0xm2m"]
+[ext_resource type="PackedScene" uid="uid://msc10hbnfu7g" path="res://simulation.tscn" id="1_ig7tw"]
+[ext_resource type="Script" uid="uid://xrqotl0ws7tg" path="res://fpsscript.gd" id="3_h2yge"]
+
+[node name="Main" type="Node2D" unique_id=554045074]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=222033166]
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="CanvasLayer" unique_id=1482646777]
+texture_filter = 1
+texture_repeat = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+stretch_shrink = 2
+
+[node name="SubViewport" type="SubViewport" parent="CanvasLayer/SubViewportContainer" unique_id=1346880214]
+handle_input_locally = false
+snap_2d_transforms_to_pixel = true
+canvas_item_default_texture_filter = 0
+size = Vector2i(576, 324)
+render_target_update_mode = 4
+script = ExtResource("1_0xm2m")
+
+[node name="simulation" parent="CanvasLayer/SubViewportContainer/SubViewport" unique_id=965392939 instance=ExtResource("1_ig7tw")]
+
+[node name="fps" type="Label" parent="CanvasLayer/SubViewportContainer" unique_id=397630871]
+layout_mode = 2
+script = ExtResource("3_h2yge")
