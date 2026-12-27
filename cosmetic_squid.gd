@@ -163,17 +163,17 @@ func run_body_mesh_calculations(init_pass: bool):
 		var p : Vector2
 		var tangent: Vector2
 		if int(physics_ind) == physics_nodes.size() - 1: # ending node
-			p = sim_manager.positions[physics_nodes[physics_nodes.size() - 1]]
-			tangent = p - sim_manager.positions[physics_nodes[physics_nodes.size() - 2]]
+			p = sim_manager.get_position_2d(physics_nodes[physics_nodes.size() - 1])
+			tangent = p - sim_manager.get_position_2d(physics_nodes[physics_nodes.size() - 2])
 		elif i == 0: # starting node
-			p = sim_manager.positions[physics_nodes[0]] 
-			tangent = sim_manager.positions[physics_nodes[1]] - p
+			p = sim_manager.get_position_2d(physics_nodes[0]) 
+			tangent = sim_manager.get_position_2d(physics_nodes[1]) - p
 		else:
 			var prev = int(physics_ind)
 			var next = prev + 1
 			var interp = float(physics_ind - prev)
-			var prev_p = sim_manager.positions[physics_nodes[prev]]
-			var next_p = sim_manager.positions[physics_nodes[next]]
+			var prev_p = sim_manager.get_position_2d(physics_nodes[prev])
+			var next_p = sim_manager.get_position_2d(physics_nodes[next])
 			p = prev_p + interp * (next_p - prev_p)
 			tangent = next_p - prev_p
 		tangent = tangent.normalized()
@@ -248,17 +248,17 @@ func run_fin_mesh_calculations(init_pass: bool):
 		var p : Vector2
 		var tangent: Vector2
 		if int(physics_ind) == physics_nodes.size() - 1: # ending node
-			p = sim_manager.positions[physics_nodes[physics_nodes.size() - 1]]
-			tangent = p - sim_manager.positions[physics_nodes[physics_nodes.size() - 2]]
+			p = sim_manager.get_position_2d(physics_nodes[physics_nodes.size() - 1])
+			tangent = p - sim_manager.get_position_2d(physics_nodes[physics_nodes.size() - 2])
 		elif i == 0: # starting node
-			p = sim_manager.positions[physics_nodes[0]] 
-			tangent = sim_manager.positions[physics_nodes[1]] - p
+			p = sim_manager.get_position_2d(physics_nodes[0])
+			tangent = sim_manager.get_position_2d(physics_nodes[1]) - p
 		else:
 			var prev = int(physics_ind)
 			var next = prev + 1
 			var interp = float(physics_ind - prev)
-			var prev_p = sim_manager.positions[physics_nodes[prev]]
-			var next_p = sim_manager.positions[physics_nodes[next]]
+			var prev_p = sim_manager.get_position_2d(physics_nodes[prev])
+			var next_p = sim_manager.get_position_2d(physics_nodes[next])
 			p = prev_p + interp * (next_p - prev_p)
 			tangent = next_p - prev_p
 		tangent = tangent.normalized()
@@ -329,17 +329,17 @@ func run_tentacle_mesh_calculations(init_pass: bool):
 			var p: Vector2
 			var tangent: Vector2
 			if int(physics_ind) == physics_nodes[i].size() - 1: # ending node
-				p = sim_manager.positions[physics_nodes[i][physics_nodes[i].size() - 1]]
-				tangent = p - sim_manager.positions[physics_nodes[i][physics_nodes[i].size() - 2]]
+				p = sim_manager.get_position_2d(physics_nodes[i][physics_nodes[i].size() - 1])
+				tangent = p - sim_manager.get_position_2d(physics_nodes[i][physics_nodes[i].size() - 2])
 			elif j == 0: # starting node
-				p = sim_manager.positions[physics_nodes[i][0]] 
-				tangent = sim_manager.positions[physics_nodes[i][1]] - p
+				p = sim_manager.get_position_2d(physics_nodes[i][0])
+				tangent = sim_manager.get_position_2d(physics_nodes[i][1]) - p
 			else:
 				var prev = int(physics_ind)
 				var next = prev + 1
 				var interp = float(physics_ind - prev)
-				var prev_p = sim_manager.positions[physics_nodes[i][prev]]
-				var next_p = sim_manager.positions[physics_nodes[i][next]]
+				var prev_p = sim_manager.get_position_2d(physics_nodes[i][prev])
+				var next_p = sim_manager.get_position_2d(physics_nodes[i][next])
 				p = prev_p + interp * (next_p - prev_p)
 				tangent = next_p - prev_p
 			tangent = tangent.normalized()

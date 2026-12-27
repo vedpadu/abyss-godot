@@ -77,14 +77,14 @@ func _ready() -> void:
 			angle = -tentacle_start_arc_deg / 2 + i * tentacle_start_arc_deg / (num_tentacles - 1)
 		angle = angle * PI / 180.0
 		var offset = tentacle_start_radius * Vector2(-cos(angle), sin(angle)) + Vector2(tentacle_start_offset, 0)
-		current_tentacle.append(sim_manager.addKinematicParticle(sim_manager.positions[parent_a] + offset + Vector2(tentacle_separation, 0), tentacle_ball_radius, parent_a, parent_b, body_collision_compliance, creatureId))
-		current_tentacle.append(sim_manager.addKinematicParticle(sim_manager.positions[parent_a] + offset, tentacle_ball_radius, parent_a, parent_b, body_collision_compliance, creatureId))
+		current_tentacle.append(sim_manager.addKinematicParticle(sim_manager.get_position_2d(parent_a) + offset + Vector2(tentacle_separation, 0), tentacle_ball_radius, parent_a, parent_b, body_collision_compliance, creatureId))
+		current_tentacle.append(sim_manager.addKinematicParticle(sim_manager.get_position_2d(parent_a) + offset, tentacle_ball_radius, parent_a, parent_b, body_collision_compliance, creatureId))
 
 		for j in range(tentacle_length):
 			var curve_pos = j / float(tentacle_length)
 			var scaling_factor = tentacle_radius_curve.sample(curve_pos)
 			var separation_scaling = tentacle_separation_curve.sample(curve_pos)
-			var pos = sim_manager.positions[current_tentacle[1 + j]] + Vector2(-tentacle_separation * separation_scaling, 0)
+			var pos = sim_manager.get_position_2d(current_tentacle[1 + j]) + Vector2(-tentacle_separation * separation_scaling, 0)
 			current_tentacle.append(sim_manager.addParticle(pos, tentacle_node_mass, tentacle_ball_radius * scaling_factor, tentacle_damping, body_collision_compliance, creatureId))
 			sim_manager.addDistanceConstraint(current_tentacle[current_tentacle.size() - 1], current_tentacle[current_tentacle.size() - 2],tentacle_separation * separation_scaling, bodyNodeCompliance, 1)
 			if j == 0:
@@ -125,11 +125,11 @@ func _physics_process(delta: float) -> void:
 		var target = Vector2(0, 0)
 		if i == 0:
 			var mouse_pos = get_global_mouse_position()
-			var p_head = sim_manager.positions[bodyNodeIndices[0]]
+			var p_head = sim_manager.get_position_2d(bodyNodeIndices[0])
 			target = (mouse_pos - p_head).normalized()
 		else:
-			var p_tar = sim_manager.positions[bodyNodeIndices[i - 1]]
-			var p_node = sim_manager.positions[bodyNodeIndices[i]]
+			var p_tar = sim_manager.get_position_2d(bodyNodeIndices[i - 1])
+			var p_node = sim_manager.get_position_2d(bodyNodeIndices[i])
 			target = (p_tar - p_node).normalized()
 		sim_manager.applyForce(bodyNodeIndices[i],target * mouseDirForce / 10)
 		
@@ -137,7 +137,7 @@ func _physics_process(delta: float) -> void:
 	for i in range(num_tentacles):
 		for j in range(tentacleIndices[i].size()):
 			if j > 0:
-				var target = (sim_manager.positions[tentacleIndices[i][j - 1]] - sim_manager.positions[tentacleIndices[i][j]]).normalized()
+				var target = (sim_manager.get_position_2d(tentacleIndices[i][j - 1]) - sim_manager.get_position_2d(tentacleIndices[i][j])).normalized()
 				var long_force = target * tentacle_longitudinal_force
 				var lat_dir = Vector2(-target.y, target.x)
 				if i >= num_tentacles / 2:
@@ -145,7 +145,7 @@ func _physics_process(delta: float) -> void:
 				var lateral_force = tentacle_lateral_force_amplitude * sin(tentacle_lateral_force_freq * current_time - j * tentacle_lateral_force_point_offset + tentaclePhases[i] + creature_phase)
 				sim_manager.applyForce(tentacleIndices[i][j], lateral_force * lat_dir + long_force)
 				
-	midpoint = (sim_manager.positions[bodyNodeIndices[0]] + sim_manager.positions[tentacleIndices[end_ind_tent][end_ind_node]]) / 2
+	midpoint = (sim_manager.get_position_2d(bodyNodeIndices[0]) + sim_manager.get_position_2d(tentacleIndices[end_ind_tent][end_ind_node])) / 2
 	#queue_redraw()
 	#print("Applying Forces: %.3f ms" % [(Time.get_ticks_usec() - start_time) / 1000.0])
 	

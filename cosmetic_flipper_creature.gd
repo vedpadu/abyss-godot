@@ -46,7 +46,7 @@ func run_flipper_calculations(init_pass: bool):
 	for i in range(physics_handler.flipper_targets.size()):
 		#if i > 0 and i < 3:
 		#	continue
-		var ex_screen = (sim_manager.positions[physics_handler.flipper_target_parents[i * 2 + 1]] - sim_manager.positions[physics_handler.flipper_target_parents[i * 2]]).normalized()
+		var ex_screen = (sim_manager.get_position_2d(physics_handler.flipper_target_parents[i * 2 + 1]) - sim_manager.get_position_2d(physics_handler.flipper_target_parents[i * 2])).normalized()
 		# Convert the basis to mathematical coordinates
 		var ex = Vector2(ex_screen.x, -ex_screen.y)
 		var ey = Vector2(-ex.y, ex.x)
@@ -66,7 +66,7 @@ func run_flipper_calculations(init_pass: bool):
 		var v_3d = -sin(alpha) * ey_3d + cos(alpha) * ez_3d
 		if i % 2 == 1:
 			v_3d = -v_3d
-		var pos_2d_raw = sim_manager.positions[physics_handler.flipper_particles[i * 2 + 1]] - sim_manager.positions[physics_handler.flipper_particles[i * 2]]
+		var pos_2d_raw = sim_manager.get_position_2d(physics_handler.flipper_particles[i * 2 + 1]) - sim_manager.get_position_2d(physics_handler.flipper_particles[i * 2])
 		pos_2d_raw = Vector2(pos_2d_raw.x, -pos_2d_raw.y)
 		var pos_2d = Vector2(pos_2d_raw.dot(ex), pos_2d_raw.dot(ey))
 		#pos_2d = Vector2(Vector3(pos_2d_raw.x, pos_2d_raw.y, 0).dot(ex_3d), Vector3(pos_2d_raw.x, pos_2d_raw.y, 0).dot(u_3d))
@@ -202,15 +202,10 @@ func run_flipper_calculations(init_pass: bool):
 			right_pt_bot = ex_3d * right_pt_bot.x + u_3d * right_pt_bot.y + v_3d * right_pt_bot.z
 			var currentLeft = i * num_verts_one_flipper + j * 2
 			var currentRight = i * num_verts_one_flipper + j * 2 + 1
-			flipper_verts[currentLeft] = Vector2(left_pt_top.x, -left_pt_top.y) + sim_manager.positions[physics_handler.flipper_particles[i * 2]] - global_position
-			flipper_verts[currentRight] = Vector2(right_pt_top.x, -right_pt_top.y) + sim_manager.positions[physics_handler.flipper_particles[i * 2]] - global_position
-			flipper_verts[currentLeft + flipper_resolution * 2] = Vector2(left_pt_bot.x, -left_pt_bot.y) + sim_manager.positions[physics_handler.flipper_particles[i * 2]] - global_position
-			flipper_verts[currentRight + flipper_resolution * 2] = Vector2(right_pt_bot.x, -right_pt_bot.y) + sim_manager.positions[physics_handler.flipper_particles[i * 2]] - global_position
-			
-			#flipper_verts[currentLeft] = ex_screen * left_pt_top.x + Vector2(-ex_screen.y, ex_screen.x) * -left_pt_top.y + sim_manager.positions[physics_handler.flipper_particles[i * 2]] - global_position
-			#flipper_verts[currentRight] = ex_screen * right_pt_top.x + Vector2(-ex_screen.y, ex_screen.x) * -right_pt_top.y + sim_manager.positions[physics_handler.flipper_particles[i * 2]] - global_position
-			#flipper_verts[currentLeft + flipper_resolution * 2] = ex_screen * left_pt_bot.x + Vector2(-ex_screen.y, ex_screen.x) * -left_pt_bot.y + sim_manager.positions[physics_handler.flipper_particles[i * 2]] - global_position
-			#flipper_verts[currentRight + flipper_resolution * 2] = ex_screen * right_pt_bot.x + Vector2(-ex_screen.y, ex_screen.x) * -right_pt_bot.y + sim_manager.positions[physics_handler.flipper_particles[i * 2]] - global_position
+			flipper_verts[currentLeft] = Vector2(left_pt_top.x, -left_pt_top.y) + sim_manager.get_position_2d(physics_handler.flipper_particles[i * 2]) - global_position
+			flipper_verts[currentRight] = Vector2(right_pt_top.x, -right_pt_top.y) + sim_manager.get_position_2d(physics_handler.flipper_particles[i * 2]) - global_position
+			flipper_verts[currentLeft + flipper_resolution * 2] = Vector2(left_pt_bot.x, -left_pt_bot.y) + sim_manager.get_position_2d(physics_handler.flipper_particles[i * 2]) - global_position
+			flipper_verts[currentRight + flipper_resolution * 2] = Vector2(right_pt_bot.x, -right_pt_bot.y) + sim_manager.get_position_2d(physics_handler.flipper_particles[i * 2]) - global_position
 			
 			
 			if init_pass and j > 0:

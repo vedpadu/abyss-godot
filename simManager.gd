@@ -2,9 +2,9 @@ extends Node
 
 # particle inertial data
 var maxCount: int = 10000
-var positions := PackedVector2Array()
-var prev_positions := PackedVector2Array()
-var forces := PackedVector2Array()
+var positions := PackedVector3Array()
+var prev_positions := PackedVector3Array()
+var forces := PackedVector3Array()
 var particleMaxBounds := PackedVector2Array()
 var particleMinBounds := PackedVector2Array()
 var invMassRadiiDamping := PackedVector3Array()
@@ -12,7 +12,7 @@ var collisionCompliance := PackedFloat32Array()
 var creature_ids := PackedInt32Array()
 var kinematic_parent_a := PackedInt32Array()
 var kinematic_parent_b := PackedInt32Array()
-var kinematic_offsets := PackedVector2Array()
+var kinematic_offsets := PackedVector3Array()
 var is_kinematic := PackedInt32Array()
 var static_collision_visited:= PackedInt32Array()
 var activeParticles: int = 0
@@ -267,7 +267,7 @@ func runStaticPhysicsObjectCollisionDetection()->void:
 				
 				static_collision_visited[other_ind] = static_collision_stamp
 				
-				var other_pos = positions[other_ind]
+				var other_pos = Vector2(positions[other_ind].x, positions[other_ind].y)
 				var local_pos = static_col_inverse_transforms[i] * other_pos
 				var closest_point = Vector2(
 					clampf(local_pos.x, -half_size.x, half_size.x),
@@ -275,21 +275,18 @@ func runStaticPhysicsObjectCollisionDetection()->void:
 				)
 				var diff = local_pos - closest_point
 				if diff.length_squared() <= invMassRadiiDamping[other_ind].y * invMassRadiiDamping[other_ind].y:
-					# TODO: resolve circle center inside
-					#if closest_point == local_pos:
-					#	# circle inside center
 					static_collision_particle[active_static_collisions] = other_ind
 					static_collision_col_i[active_static_collisions] = i
 					static_collision_lambdas[active_static_collisions] = 0
 					active_static_collisions += 1
-						#isColliding[other_ind] = 1
 	
 func integrateParticles(dt: float, substep_ind: int) -> void:
 	for i in range(activeParticles):
 		if (is_kinematic[i]):
 			if (kinematic_parent_a[i] != -1):
+				# TODO: 3d offset
 				var ex = (positions[kinematic_parent_b[i]] - positions[kinematic_parent_a[i]]).normalized()
-				var ey = Vector2(-ex.y, ex.x)
+				var ey = Vector3(-ex.y, ex.x, 0)
 				var nextPos = kinematic_offsets[i].x * ex + kinematic_offsets[i].y * ey + positions[kinematic_parent_a[i]]
 				prev_positions[i] = positions[i]
 				positions[i] = nextPos
@@ -297,7 +294,6 @@ func integrateParticles(dt: float, substep_ind: int) -> void:
 		else:
 			var invM = invMassRadiiDamping[i].x
 			var c = invMassRadiiDamping[i].z
-			#var r = massRadii[i].y
 			var a = forces[i] * invM;
 			var d = exp(-c * dt)
 			var nextPos = positions[i] + d * (positions[i] - prev_positions[i]) + a * dt * dt
@@ -305,12 +301,12 @@ func integrateParticles(dt: float, substep_ind: int) -> void:
 			positions[i] = nextPos
 			
 			if (substep_ind == integration_substeps - 1):
-				forces[i] = Vector2(0, 0)
+				forces[i] = Vector3(0, 0, 0)
 			
 func resolveDistanceConstraints(dt: float, iteration_ind: int) -> void:
 	for i in range(activeDistConstraints):
-		var p1 = positions[constraint_a[i]]
-		var p2 = positions[constraint_b[i]]
+		var p1 = Vector2(positions[constraint_a[i]].x, positions[constraint_a[i]].y)
+		var p2 = Vector2(positions[constraint_b[i]].x, positions[constraint_b[i]].y)
 		var alpha_bar = compliances[i] / (dt * dt)
 		var C = (p2 - p1).length() - rest_lengths[i]
 		if (C > 0 || dist_constraint_max_only[i]):
@@ -319,10 +315,12 @@ func resolveDistanceConstraints(dt: float, iteration_ind: int) -> void:
 			var w2 = invMassRadiiDamping[constraint_b[i]].x
 			var dL = (-C - alpha_bar * lambdas[i]) / (w1 + w2 + alpha_bar)
 			lambdas[i] = lambdas[i] + dL
-			positions[constraint_a[i]] += -w1 * n * dL
-			positions[constraint_b[i]] += w2 * n * dL
+			var d = n * dL
+			positions[constraint_a[i]] += -w1 * Vector3(d.x, d.y, 0)
+			positions[constraint_b[i]] += w2 * Vector3(d.x, d.y, 0)
 			isColliding[constraint_a[i]] = 1
 			isColliding[constraint_b[i]] = 1
+			# TODO: should be added back?
 			#prev_positions[constraint_a[i]] += -w1 * n * dL
 			#prev_positions[constraint_b[i]] += w2 * n * dL
 		
@@ -331,11 +329,10 @@ func resolveDistanceConstraints(dt: float, iteration_ind: int) -> void:
 			
 func resolveAngleConstraints(dt: float, iteration_ind: int) -> void:
 	for i in range(activeAngleConstraints):
-		var l = positions[angle_constraint_left[i]]
-		var m = positions[angle_constraint_mid[i]]
-		var r = positions[angle_constraint_right[i]]
+		var l = Vector2(positions[angle_constraint_left[i]].x, positions[angle_constraint_left[i]].y)
+		var m = Vector2(positions[angle_constraint_mid[i]].x, positions[angle_constraint_mid[i]].y)
+		var r = Vector2(positions[angle_constraint_right[i]].x, positions[angle_constraint_right[i]].y)
 		var alpha_bar = angle_constraint_compliances[i] / (dt * dt)
-		#print(angle_constraint_compliances[i])
 		var u = l - m
 		var v = r - m
 		var theta = atan2(u.x * v.y - u.y * v.x, u.dot(v))
@@ -350,12 +347,15 @@ func resolveAngleConstraints(dt: float, iteration_ind: int) -> void:
 			var wR = invMassRadiiDamping[angle_constraint_right[i]].x
 			var dL = (-C - alpha_bar * angle_lambdas[i]) / (wL * gradL.length_squared() + wM * gradM.length_squared() + wR * gradR.length_squared() + alpha_bar)
 			angle_lambdas[i] = angle_lambdas[i] + dL
-			positions[angle_constraint_left[i]] += wL * gradL * dL
-			positions[angle_constraint_mid[i]] += wM * gradM * dL
-			positions[angle_constraint_right[i]] += wR * gradR * dL
-			prev_positions[angle_constraint_left[i]] += wL * gradL * dL
-			prev_positions[angle_constraint_mid[i]] += wM * gradM * dL
-			prev_positions[angle_constraint_right[i]] += wR * gradR * dL
+			var dLeft = wL * gradL * dL
+			var dMid = wM * gradM * dL
+			var dRight = wR * gradR * dL
+			positions[angle_constraint_left[i]] += Vector3(dLeft.x, dLeft.y, 0)
+			positions[angle_constraint_mid[i]] += Vector3(dMid.x, dMid.y, 0)
+			positions[angle_constraint_right[i]] += Vector3(dRight.x, dRight.y, 0)
+			prev_positions[angle_constraint_left[i]] += Vector3(dLeft.x, dLeft.y, 0)
+			prev_positions[angle_constraint_mid[i]] += Vector3(dMid.x, dMid.y, 0)
+			prev_positions[angle_constraint_right[i]] += Vector3(dRight.x, dRight.y, 0)
 		
 		if (iteration_ind == num_constraint_iterations - 1):
 			angle_lambdas[i] = 0
@@ -380,8 +380,9 @@ func resolveCollisions(dt: float, iteration_ind: int) -> void:
 			
 			var dL = (-C - alpha_bar * collision_lambdas[i]) / (w1 + w2 + alpha_bar)
 			collision_lambdas[i] = collision_lambdas[i] + dL
-			positions[collision_a[i]] += -w1 * n * dL
-			positions[collision_b[i]] += w2 * n * dL
+			var d = n * dL
+			positions[collision_a[i]] += -w1 * Vector3(d.x, d.y, 0)
+			positions[collision_b[i]] += w2 * Vector3(d.x, d.y, 0)
 			# no prev position change, it makes collisions too bouncy
 			#prev_positions[collision_a[i]] += -w1 * n * dL
 			#prev_positions[collision_b[i]] += w2 * n * dL
@@ -391,7 +392,7 @@ func resolveCollisions(dt: float, iteration_ind: int) -> void:
 			
 func resolveStaticCollisions(dt: float, iteration_ind: int)->void:
 	for i in range(active_static_collisions):
-		var p1 = positions[static_collision_particle[i]]
+		var p1 = Vector2(positions[static_collision_particle[i]].x, positions[static_collision_particle[i]].y)
 		var static_col_ind = static_collision_col_i[i]
 		var half_size = static_col_box_local_size_arr[static_col_ind] / 2.0
 		var local_pos = static_col_inverse_transforms[static_col_ind] * p1
@@ -424,8 +425,9 @@ func resolveStaticCollisions(dt: float, iteration_ind: int)->void:
 			var w1 = invMassRadiiDamping[static_collision_particle[i]].x
 			var dL = (-C - alpha_bar * static_collision_lambdas[i]) / (w1 + alpha_bar)
 			static_collision_lambdas[i] = static_collision_lambdas[i] + dL
-			positions[static_collision_particle[i]] += -w1 * n * dL
-			prev_positions[static_collision_particle[i]] += -w1 * n * dL
+			var d = n * dL
+			positions[static_collision_particle[i]] += -w1 * Vector3(d.x, d.y, 0)
+			prev_positions[static_collision_particle[i]] += -w1 * Vector3(d.x, d.y, 0)
 		
 		if (iteration_ind == num_constraint_iterations - 1):
 			static_collision_lambdas[i] = 0
@@ -439,6 +441,16 @@ func registerCreature(self_col_enabled: bool) -> int:
 	return activeCreatures - 1
 	
 func addParticle(p: Vector2, m: float, r: float, c: float, col_compliance: float = 0.0, creature_id: int = -1) -> int:
+	positions[activeParticles] = Vector3(p.x, p.y, 0)
+	prev_positions[activeParticles] = Vector3(p.x, p.y, 0)
+	invMassRadiiDamping[activeParticles] = Vector3(1.0 / m, r, c)
+	collisionCompliance[activeParticles] = col_compliance
+	creature_ids[activeParticles] = creature_id
+	is_kinematic[activeParticles] = 0
+	activeParticles += 1
+	return activeParticles - 1
+
+func addParticle3d(p: Vector3, m: float, r: float, c: float, col_compliance: float = 0.0, creature_id: int = -1) -> int:
 	positions[activeParticles] = p
 	prev_positions[activeParticles] = p
 	invMassRadiiDamping[activeParticles] = Vector3(1.0 / m, r, c)
@@ -448,17 +460,18 @@ func addParticle(p: Vector2, m: float, r: float, c: float, col_compliance: float
 	activeParticles += 1
 	return activeParticles - 1
 	
+# 2d only for now!!!
 func addKinematicParticle(p: Vector2, r: float, parent_a: int = -1, parent_b: int = -1, col_compliance: float = 0.0, creature_id: int = -1) -> int:
-	positions[activeParticles] = p
-	prev_positions[activeParticles] = p
+	positions[activeParticles] = Vector3(p.x, p.y, 0)
+	prev_positions[activeParticles] = Vector3(p.x, p.y, 0)
 	is_kinematic[activeParticles] = 1
 	kinematic_parent_a[activeParticles] = parent_a
 	kinematic_parent_b[activeParticles] = parent_b
-	var offset = p - positions[parent_a]
-	var ex = (positions[parent_b] - positions[parent_a]).normalized()
+	var offset = p - get_position_2d(parent_a)
+	var ex = (get_position_2d(parent_b) -  get_position_2d(parent_a)).normalized()
 	var ey = Vector2(-ex.y, ex.x)
 	var final_offset = Vector2(offset.dot(ex), offset.dot(ey))
-	kinematic_offsets[activeParticles] = final_offset
+	kinematic_offsets[activeParticles] = Vector3(final_offset.x, final_offset.y, 0)
 	invMassRadiiDamping[activeParticles] = Vector3(0.0, r, 0.0)
 	collisionCompliance[activeParticles] = col_compliance
 	creature_ids[activeParticles] = creature_id
@@ -491,7 +504,11 @@ func addAngleConstraint(l: int, m: int, r:int, rest_angle: float, compliance: fl
 	
 func applyForce(i: int, f: Vector2) -> void:
 	if (i < activeParticles):
-		forces[i] = f;
+		forces[i] = Vector3(f.x, f.y, 0);
+
+func applyForce3d(i: int, f: Vector3) -> void:
+	if (i < activeParticles):
+		forces[i] = f
 		
 func hashCoords(x: int, y: int) -> int:
 	var hashVal = (x * 92837111) ^ (y * 689287499)
@@ -525,7 +542,11 @@ func pass_static_box_collider(p: Vector2, s: Vector2, local_size: Vector2, inver
 	num_static_colliders += 1
 	return num_static_colliders - 1
 	
+func get_position_2d(ind: int):
+	return Vector2(positions[ind].x, positions[ind].y)
 	
+func get_prev_position_2d(ind: int):
+	return Vector2(prev_positions[ind].x, prev_positions[ind].y)
 	
 	
 			
