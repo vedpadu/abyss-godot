@@ -17,13 +17,12 @@ var flipperNodeIndices: Array[int] = []
 func _ready() -> void:
 	creatureId = sim_manager.registerCreature(self_collision)
 	
-	for i in range(2):
-		var pos = position + Vector2(-i * node_dist, 0)
-		flipperNodeIndices.append(sim_manager.addParticle(pos, node_mass, node_radius, node_damping, collision_compliance, creatureId))
-		if i > 0:
-			sim_manager.addDistanceConstraint(flipperNodeIndices[flipperNodeIndices.size() - 1], flipperNodeIndices[flipperNodeIndices.size() - 2], node_dist,	distance_compliance, 1)
-			sim_manager.addCapsule(flipperNodeIndices[flipperNodeIndices.size() - 1], flipperNodeIndices[flipperNodeIndices.size() - 2])
-		
+	#for i in range(2):
+	#	var pos = position + Vector2(-i * node_dist, 0)
+	#	flipperNodeIndices.append(sim_manager.addParticle(pos, node_mass, node_radius, node_damping, collision_compliance, creatureId))
+	#	if i > 0:
+	#		sim_manager.addDistanceConstraint(flipperNodeIndices[flipperNodeIndices.size() - 1], flipperNodeIndices[flipperNodeIndices.size() - 2], node_dist,	distance_compliance, 1)
+	#		
 	pass # Replace with function body.
 
 
@@ -78,19 +77,19 @@ func draw_tapered_capsule_outline(p1: Vector2, r1: float, p2: Vector2, r2: float
 
 
 func _on_draw() -> void:
-	for i in range(flipperNodeIndices.size()):
-		var ind: int = flipperNodeIndices[i]
-		var color = drawColorDebug
-		if sim_manager.isColliding[ind]:
-			color = debugOtherDrawColor
-		if (sim_manager.capsule_partners[ind] > ind):
-			var other_ind = sim_manager.capsule_partners[ind]
-			#draw_arc(sim_manager.positions[ind] - position, sim_manager.invMassRadiiDamping[ind].y, 0, 2 * PI, 30, color, -1.0, false)
-			draw_tapered_capsule_outline(sim_manager.positions[ind] - position, sim_manager.invMassRadiiDamping[ind].y, sim_manager.positions[other_ind] - position, sim_manager.invMassRadiiDamping[other_ind].y, color)
-		elif sim_manager.capsule_partners[flipperNodeIndices[i]] == -1:
-			
-			#if sim_manager.isColliding[ind]:
-			#	color = drawColorCo
-			draw_arc(sim_manager.positions[ind] - position, sim_manager.invMassRadiiDamping[ind].y, 0, 2 * PI, 30, color, -1.0, false)
-	
+	#for i in range(flipperNodeIndices.size()):
+	#	var ind: int = flipperNodeIndices[i]
+	#	var color = drawColorDebug
+	#	if sim_manager.isColliding[ind]:
+	#		color = debugOtherDrawColor
+	#	if (sim_manager.capsule_partners[ind] > ind):
+	#		var other_ind = sim_manager.capsule_partners[ind]
+	#		#draw_arc(sim_manager.positions[ind] - position, sim_manager.invMassRadiiDamping[ind].y, 0, 2 * PI, 30, color, -1.0, false)
+	#		draw_tapered_capsule_outline(sim_manager.positions[ind] - position, sim_manager.invMassRadiiDamping[ind].y, sim_manager.positions[other_ind] - position, sim_manager.invMassRadiiDamping[other_ind].y, color)
+	#	elif sim_manager.capsule_partners[flipperNodeIndices[i]] == -1:
+	#		
+	#		#if sim_manager.isColliding[ind]:
+	#		#	color = drawColorCo
+	#		draw_arc(sim_manager.positions[ind] - position, sim_manager.invMassRadiiDamping[ind].y, 0, 2 * PI, 30, color, -1.0, false)
+	#
 	pass # Replace with function body.
