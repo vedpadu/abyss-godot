@@ -88,6 +88,8 @@ var isColliding := PackedInt32Array()
 @export var integration_substeps: int = 4
 @export var num_constraint_iterations: int = 4
 
+var liopleurodon_temp: Node2D
+
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	positions.resize(maxCount)
@@ -155,7 +157,7 @@ func _physics_process(delta: float) -> void:
 	#print("Detecting Collisions: %.3f ms" % [(Time.get_ticks_usec() - start_time) / 1000.0])
 	start_time = Time.get_ticks_usec()
 	for i in range(integration_substeps):
-		
+		#liopleurodon_temp.run_flipper_control_temp(dt)
 		integrateParticles(dt, i)
 		
 		for j in range(num_constraint_iterations):
@@ -226,7 +228,7 @@ func runInterCollisionDetection()->void:
 					
 				var radius_sum = invMassRadiiDamping[i].y + invMassRadiiDamping[j].y
 				num_checks += 1
-				var diff = positions[j] - positions[i]
+				var diff = Vector2(positions[j].x, positions[j].y) - Vector2(positions[i].x, positions[i].y)
 				if diff.length_squared() < radius_sum * radius_sum:
 					collision_a[activeCollisions] = i
 					collision_b[activeCollisions] = j
@@ -387,9 +389,10 @@ func resolveCollisions(dt: float, iteration_ind: int) -> void:
 			var d = n * dL
 			positions[collision_a[i]] += -w1 * Vector3(d.x, d.y, 0)
 			positions[collision_b[i]] += w2 * Vector3(d.x, d.y, 0)
+			
+			#prev_positions[collision_a[i]] += -w1 * Vector3(d.x, d.y, 0)
+			#prev_positions[collision_b[i]] += w2 * Vector3(d.x, d.y, 0)
 			# no prev position change, it makes collisions too bouncy
-			#prev_positions[collision_a[i]] += -w1 * n * dL
-			#prev_positions[collision_b[i]] += w2 * n * dL
 		
 		if (iteration_ind == num_constraint_iterations - 1):
 			collision_lambdas[i] = 0

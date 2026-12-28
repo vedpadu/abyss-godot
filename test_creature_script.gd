@@ -131,7 +131,7 @@ func _physics_process(delta: float) -> void:
 			var p_tar = sim_manager.get_position_2d(bodyNodeIndices[i - 1])
 			var p_node = sim_manager.get_position_2d(bodyNodeIndices[i])
 			target = (p_tar - p_node).normalized()
-		sim_manager.applyForce(bodyNodeIndices[i],target * mouseDirForce / 10)
+		sim_manager.applyForce(bodyNodeIndices[i],target * mouseDirForce)
 		
 	var current_time = Time.get_ticks_msec() / 1000.0 - tentacle_start_time
 	for i in range(num_tentacles):

@@ -5,23 +5,15 @@
 [ext_resource type="PackedScene" uid="uid://cmjr4148mnu5a" path="res://squid.tscn" id="5_cj7xb"]
 [ext_resource type="Script" uid="uid://cfft70pv2m12n" path="res://liopleurodon.gd" id="6_bmcrv"]
 [ext_resource type="Texture2D" uid="uid://dqvpdcyocvqhb" path="res://Square.png" id="6_f5cwd"]
-[ext_resource type="Shader" uid="uid://c1ropmxjotqnw" path="res://shaders/squid_body_shader.gdshader" id="6_nobap"]
 [ext_resource type="Script" uid="uid://b3das3qw4pnh3" path="res://cosmetic_flipper_creature.gd" id="7_bmcrv"]
+[ext_resource type="Script" uid="uid://bnuo3to3rvltc" path="res://creature_sillhouette_viewer.gd" id="8_ht62w"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_q6r6c"]
 size = Vector2(1070, 121)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_bmcrv"]
-shader = ExtResource("6_nobap")
-shader_parameter/body_color = Color(0, 0, 0, 1)
-shader_parameter/tentacle_fade_color = Color(0, 0, 0, 1)
-shader_parameter/tentacle_color_noise_scale = 0.0
-
-[sub_resource type="BoxMesh" id="BoxMesh_bmcrv"]
-
 [sub_resource type="Curve" id="Curve_nobap"]
-_data = [Vector2(0, 0), 0.0, 12.078574, 0, 0, Vector2(0.05337079, 0.58571434), 0.0, 0.0, 0, 0, Vector2(0.24157305, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -0.54489845, 0.0, 0, 0]
-point_count = 4
+_data = [Vector2(0, 0), 0.0, 18.308569, 0, 0, Vector2(0.044943824, 0.9428572), 0.0, 0.0, 0, 0, Vector2(0.11797753, 0.9642858), 0.0, 0.0, 0, 0, Vector2(0.3455056, 0.9928572), 0.0, 0.0, 0, 0, Vector2(0.59269667, 0.5142858), -2.9061239, -2.9061239, 0, 0, Vector2(1, 0), -1.5098219, 0.0, 0, 0]
+point_count = 6
 
 [sub_resource type="BoxMesh" id="BoxMesh_ht62w"]
 
@@ -40,6 +32,8 @@ point_count = 3
 [sub_resource type="Curve" id="Curve_rl6vq"]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
 point_count = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_bmcrv"]
 
 [node name="simulation" type="Node2D" unique_id=965392939]
 
@@ -81,59 +75,54 @@ texture = ExtResource("6_f5cwd")
 position = Vector2(0, -0.5)
 shape = SubResource("RectangleShape2D_q6r6c")
 
-[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=19356857]
-modulate = Color(0.61902547, 1, 0.8213127, 1)
-z_index = -2
-material = SubResource("ShaderMaterial_bmcrv")
-position = Vector2(240, 493)
-scale = Vector2(-183.60002, 175.9)
-mesh = SubResource("BoxMesh_bmcrv")
-
 [node name="squid" parent="." unique_id=1481658730 instance=ExtResource("5_cj7xb")]
-process_mode = 4
-visible = false
-position = Vector2(1537, 195)
+position = Vector2(984, 169)
+mouseDirForce = 1500.0
 tentacle_length = 4
 tentacle_separation = 17.5
 
 [node name="flipper_creature" type="Node2D" parent="." unique_id=208649892]
 position = Vector2(335, 214)
 script = ExtResource("6_bmcrv")
-num_body_nodes = 15
+num_body_nodes = 13
 body_node_radius = 40.0
-body_node_mass = 1.0
+body_node_mass = 10.0
 body_node_dist = 30.0
 drawColorDebug = Color(1, 0, 0, 1)
 drawColorCol = Color(0, 1, 0, 1)
-mouseDirForce = 1000.0
+mouseDirForce = 10000.0
 body_node_damping = 4.0
 body_radius_curve = SubResource("Curve_nobap")
+body_angle_bound = 15.0
 flipper_kinematic_radius = 10.0
 flipper_outer_radius = 20.0
 flipper_radius = 70.0
-flipper_node_mass = 4.0
-flipper_node_damping = 16.0
+flipper_node_mass = 2.0
+flipper_node_damping = 3.0
 flipper_I = 10.0
 flipper_damping_roll = 25.0
 flipper_Kp_roll = 90.0
-flipper_dist_1 = 0.25
-flipper_dist_2 = 0.5
-body_angle_compliance = 9.9999999999997e-07
+flipper_dist_1 = 0.13
+flipper_dist_2 = 0.37
+body_angle_compliance = 0.0
 body_collision_compliance = 9.999999999999972e-06
 target_phis = Array[float]([1.8, 2.618])
 target_thetas = Array[float]([3.665, -0.524])
 target_rolls = Array[float]([-1.571, -0.524])
 upstroke_target_phi = 2.618
 upstroke_target_theta = -0.524
-flipper_Kp = 125.0
+flipper_Kp = 70.0
+max_force = 2000.0
 state_switch_times = Array[float]([1.0, 1.0])
 body_roll_kp = 2.5
 body_roll_kd = 1.0
+flipper_distance_compliance = 0.0001
 
 [node name="cosmetic_flipper_creature" type="MeshInstance2D" parent="flipper_creature" unique_id=972814155]
 mesh = SubResource("BoxMesh_ht62w")
 script = ExtResource("7_bmcrv")
 flipper_resolution = 7
+body_resolution = 35
 flipper_height_curve = SubResource("Curve_bmcrv")
 flipper_max_height = 5.0
 flipper_shape_top = SubResource("Curve_ht62w")
@@ -141,7 +130,32 @@ flipper_shape_bottom = SubResource("Curve_a4gmg")
 flipper_center_offset = SubResource("Curve_rl6vq")
 flipper_top_color = Color(0.24340758, 0.39083913, 0.4609375, 1)
 flipper_bottom_color = Color(0.71624327, 0.7578125, 0.6974359, 1)
-flipper_left_color = Color(1, 0, 0, 1)
-flipper_right_color = Color(0, 1, 0, 1)
+flipper_left_color = Color(0.20934853, 0.33765894, 0.3984375, 1)
+flipper_right_color = Color(0.20784314, 0.3372549, 0.4, 1)
+body_color = Color(0.21550584, 0.3475901, 0.41015625, 1)
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=19356857]
+modulate = Color(0.61902547, 1, 0.8213127, 1)
+visibility_layer = 2
+z_index = -2
+position = Vector2(1105, 410.00003)
+rotation = -3.1415925
+scale = Vector2(183.60002, -175.9)
+mesh = SubResource("BoxMesh_bmcrv")
+
+[node name="SubViewport" type="SubViewport" parent="." unique_id=1820266817 node_paths=PackedStringArray("target_sprite")]
+transparent_bg = true
+canvas_cull_mask = 4293918722
+size = Vector2i(1152, 648)
+render_target_update_mode = 4
+script = ExtResource("8_ht62w")
+target_sprite = NodePath("../Sprite2D")
+
+[node name="Camera2D" type="Camera2D" parent="SubViewport" unique_id=889532831 groups=["creature_sillhouette_camera"]]
+visibility_layer = 2
+position = Vector2(576, 324)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1242082381]
+visible = false
 
 [connection signal="draw" from="flipper_creature" to="flipper_creature" method="_on_draw"]
