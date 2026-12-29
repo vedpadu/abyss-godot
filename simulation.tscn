@@ -22,16 +22,20 @@ _data = [Vector2(0, 0.9785715), 0.0, 0.0, 0, 0, Vector2(1, 0.18571436), 0.0, 0.0
 point_count = 2
 
 [sub_resource type="Curve" id="Curve_ht62w"]
-_data = [Vector2(0, 0.6000001), 0.0, 0.0, 0, 0, Vector2(0.16011237, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.2571429), -2.0034645, 0.0, 0, 0]
+_data = [Vector2(0, 0.1928572), 0.0, 0.0, 0, 0, Vector2(0.16011237, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.2571429), -2.0034645, 0.0, 0, 0]
 point_count = 3
 
 [sub_resource type="Curve" id="Curve_a4gmg"]
-_data = [Vector2(0, 0.49285722), 0.0, 0.0, 0, 0, Vector2(0.10393259, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -0.3548176, 0.0, 0, 0]
+_data = [Vector2(0, 0.1928572), 0.0, 0.0, 0, 0, Vector2(0.10393259, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -0.3548176, 0.0, 0, 0]
 point_count = 3
 
 [sub_resource type="Curve" id="Curve_rl6vq"]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
 point_count = 2
+
+[sub_resource type="Curve" id="Curve_f5cwd"]
+_data = [Vector2(0, 0), 0.0, 0.5527966, 0, 0, Vector2(1e-05, 0), 0.23839168, 0.23839168, 0, 0, Vector2(0.23876406, 0.9928572), 0.24810472, 0.24810472, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 4
 
 [sub_resource type="BoxMesh" id="BoxMesh_bmcrv"]
 
@@ -76,7 +80,7 @@ position = Vector2(0, -0.5)
 shape = SubResource("RectangleShape2D_q6r6c")
 
 [node name="squid" parent="." unique_id=1481658730 instance=ExtResource("5_cj7xb")]
-position = Vector2(755, 175)
+position = Vector2(824, 223)
 mouseDirForce = 1500.0
 tentacle_length = 4
 tentacle_separation = 17.5
@@ -107,13 +111,13 @@ flipper_dist_2 = 0.37
 body_angle_compliance = 0.0
 body_collision_compliance = 9.999999999999972e-06
 target_phis = Array[float]([1.048, 0.762])
-target_thetas = Array[float]([3.7199999999999998, -0.37])
+target_thetas = Array[float]([3.72, -0.37])
 target_rolls = Array[float]([1.487, -0.44])
 upstroke_target_phi = 2.618
 upstroke_target_theta = -0.524
 flipper_Kp = 147.0
 max_force = 4500.0
-state_switch_times = Array[float]([0.75, 1.0])
+state_switch_times = Array[float]([1.0, 1.0])
 body_roll_kp = 2.5
 body_roll_kd = 1.0
 flipper_distance_compliance = 0.0001
@@ -121,7 +125,7 @@ flipper_distance_compliance = 0.0001
 [node name="cosmetic_flipper_creature" type="MeshInstance2D" parent="flipper_creature" unique_id=972814155]
 mesh = SubResource("BoxMesh_ht62w")
 script = ExtResource("7_bmcrv")
-flipper_resolution = 7
+flipper_resolution = 15
 body_resolution = 35
 flipper_height_curve = SubResource("Curve_bmcrv")
 flipper_max_height = 5.0
@@ -132,8 +136,9 @@ flipper_top_color = Color(0.24340758, 0.39083913, 0.4609375, 1)
 flipper_bottom_color = Color(0.7176471, 0.75686276, 0.69803923, 1)
 flipper_left_color = Color(0.24313726, 0.39215687, 0.4627451, 1)
 flipper_right_color = Color(0.24313726, 0.39215687, 0.4627451, 1)
-body_color = Color(0.24313726, 0.39215687, 0.4627451, 1)
-body_bottom_color = Color(0.7176471, 0.75686276, 0.69803923, 1)
+body_color = Color(0.19908635, 0.32110703, 0.37890625, 1)
+body_bottom_color = Color(0.62595123, 0.66015625, 0.60884875, 1)
+flipper_roll_response_curve = SubResource("Curve_f5cwd")
 
 [node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=19356857]
 modulate = Color(0.61902547, 1, 0.8213127, 1)

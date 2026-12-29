@@ -37,7 +37,7 @@ void fragment() {
 
 	float true_y = y * cos(roll_n) + orig_x * sin(roll_n);
 
-	COLOR = true_y < (-20.0) ? body_bottom_color : body_color;
+	COLOR = true_y < (-25.0) ? body_bottom_color : body_color;
 	//if (rad < 10.0)
 	//{
 	//	COLOR = vec4(0.0, 0.0, 1.0, 1.0);

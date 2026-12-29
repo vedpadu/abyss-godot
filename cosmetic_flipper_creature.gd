@@ -16,6 +16,7 @@ extends MeshInstance2D
 @export var flipper_right_color : Color
 @export var body_color : Color
 @export var body_bottom_color : Color
+@export var flipper_roll_response_curve : Curve
 var flipper_meshes = []
 var flipper_draw_orders := PackedInt32Array()
 
@@ -291,19 +292,42 @@ func run_flipper_calculations(init_pass: bool):
 			var sample_pt = float(j) / (flipper_resolution - 1)
 			var o = flipper_center_offset.sample(sample_pt)
 			var h = flipper_height_curve.sample(sample_pt) * flipper_max_height
+			var forward_dir = Vector3(0, 0, R)
+			var raw_dir = Vector3(0, 1, 0)
+			var raw_other_dir = Vector3(1, 0, 0)
+			var lerp_val = flipper_roll_response_curve.sample(sample_pt)
+			#if i == 0 and j == 2:
+			#	print(forward_dir)
+			#	print(p)
+			#	print(lerp_val)
+			#forward_dir = p
 			var left_pt_top = p * 2 * sample_pt + roll_dir * h + other_dir * (o + -flipper_shape_bottom.sample(sample_pt) * physics_handler.flipper_outer_radius)
 			var right_pt_top = p * 2 * sample_pt + roll_dir * h + other_dir * (o + flipper_shape_top.sample(sample_pt) * physics_handler.flipper_outer_radius)
 			var left_pt_bot = p * 2 * sample_pt + roll_dir * -h + other_dir * (o + -flipper_shape_bottom.sample(sample_pt) * physics_handler.flipper_outer_radius)
 			var right_pt_bot = p * 2 * sample_pt + roll_dir * -h + other_dir * (o + flipper_shape_top.sample(sample_pt) * physics_handler.flipper_outer_radius)
 			
+			var r_left_pt_top = forward_dir * 2 * sample_pt + raw_dir * h + raw_other_dir * (o + -flipper_shape_bottom.sample(sample_pt) * physics_handler.flipper_outer_radius)
+			var r_right_pt_top = forward_dir * 2 * sample_pt + raw_dir * h + raw_other_dir * (o + flipper_shape_top.sample(sample_pt) * physics_handler.flipper_outer_radius)
+			var r_left_pt_bot = forward_dir * 2 * sample_pt + raw_dir * -h + raw_other_dir * (o + -flipper_shape_bottom.sample(sample_pt) * physics_handler.flipper_outer_radius)
+			var r_right_pt_bot = forward_dir * 2 * sample_pt + raw_dir * -h + raw_other_dir * (o + flipper_shape_top.sample(sample_pt) * physics_handler.flipper_outer_radius)
+			
+			left_pt_top = r_left_pt_top.lerp(left_pt_top, lerp_val)
+			right_pt_top = r_right_pt_top.lerp(right_pt_top, lerp_val)
+			left_pt_bot = r_left_pt_bot.lerp(left_pt_bot, lerp_val)
+			right_pt_bot = r_right_pt_bot.lerp(right_pt_bot, lerp_val)
 			left_pt_top = ex_3d * left_pt_top.x + u_3d * left_pt_top.y + v_3d * left_pt_top.z
 			right_pt_top = ex_3d * right_pt_top.x + u_3d * right_pt_top.y + v_3d * right_pt_top.z
 			left_pt_bot = ex_3d * left_pt_bot.x + u_3d * left_pt_bot.y + v_3d * left_pt_bot.z
 			right_pt_bot = ex_3d * right_pt_bot.x + u_3d * right_pt_bot.y + v_3d * right_pt_bot.z
-			#left_pt_top = left_pt_top - 0.4 * p
-			#right_pt_top = right_pt_top - 0.4 * p
-			#left_pt_bot = left_pt_bot - 0.4 * p
-			#right_pt_bot = right_pt_bot - 0.4 * p
+			var p_world = ex_3d * p.x + u_3d * p.y + v_3d * p.z
+			#left_pt_top = left_pt_top - 0 * p_world
+			#right_pt_top = right_pt_top - 0 * p_world
+			#left_pt_bot = left_pt_bot - 0 * p_world
+			#right_pt_bot = right_pt_bot - 0 * p_world
+			#left_pt_top = left_pt_top - 0.3 * left_pt_top
+			#right_pt_top = right_pt_top - 0.3 * right_pt_top
+			#left_pt_bot = left_pt_bot - 0.3 * left_pt_bot
+			#right_pt_bot = right_pt_bot - 0.3 * right_pt_bot
 			var currentLeft = i * num_verts_one_flipper + j * 2
 			var currentRight = i * num_verts_one_flipper + j * 2 + 1
 			flipper_verts[currentLeft] = Vector2(left_pt_top.x, -left_pt_top.y) + sim_manager.get_position_2d(physics_handler.flipper_particles[i * 2]) - global_position

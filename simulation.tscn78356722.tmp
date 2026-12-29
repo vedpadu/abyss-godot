@@ -1,0 +1,162 @@
+[gd_scene format=3 uid="uid://msc10hbnfu7g"]
+
+[ext_resource type="Script" uid="uid://32oib8f4l5rr" path="res://simManager.gd" id="1_nobap"]
+[ext_resource type="Script" uid="uid://bsnt7g2xlx6qj" path="res://sim_passer_box.gd" id="5_a4gmg"]
+[ext_resource type="PackedScene" uid="uid://cmjr4148mnu5a" path="res://squid.tscn" id="5_cj7xb"]
+[ext_resource type="Script" uid="uid://cfft70pv2m12n" path="res://liopleurodon.gd" id="6_bmcrv"]
+[ext_resource type="Texture2D" uid="uid://dqvpdcyocvqhb" path="res://Square.png" id="6_f5cwd"]
+[ext_resource type="Script" uid="uid://b3das3qw4pnh3" path="res://cosmetic_flipper_creature.gd" id="7_bmcrv"]
+[ext_resource type="Script" uid="uid://bnuo3to3rvltc" path="res://creature_sillhouette_viewer.gd" id="8_ht62w"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_q6r6c"]
+size = Vector2(1070, 121)
+
+[sub_resource type="Curve" id="Curve_nobap"]
+_data = [Vector2(0, 0), 0.0, 18.308569, 0, 0, Vector2(0.044943824, 0.9428572), 0.0, 0.0, 0, 0, Vector2(0.11797753, 0.9642858), 0.0, 0.0, 0, 0, Vector2(0.3455056, 0.9928572), 0.0, 0.0, 0, 0, Vector2(0.59269667, 0.5142858), -2.9061239, -2.9061239, 0, 0, Vector2(1, 0), -1.5098219, 0.0, 0, 0]
+point_count = 6
+
+[sub_resource type="BoxMesh" id="BoxMesh_ht62w"]
+
+[sub_resource type="Curve" id="Curve_bmcrv"]
+_data = [Vector2(0, 0.9785715), 0.0, 0.0, 0, 0, Vector2(1, 0.18571436), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Curve" id="Curve_ht62w"]
+_data = [Vector2(0, 0.6000001), 0.0, 0.0, 0, 0, Vector2(0.16011237, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.2571429), -2.0034645, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_a4gmg"]
+_data = [Vector2(0, 0.49285722), 0.0, 0.0, 0, 0, Vector2(0.10393259, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -0.3548176, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_rl6vq"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_bmcrv"]
+
+[node name="simulation" type="Node2D" unique_id=965392939]
+
+[node name="simManager" type="Node" parent="." unique_id=1861155441 groups=["simManager"]]
+script = ExtResource("1_nobap")
+spatial_hash_grid_size = 40.0
+integration_substeps = 2
+num_constraint_iterations = 3
+
+[node name="RigidBody2D" type="RigidBody2D" parent="." unique_id=432479860]
+position = Vector2(968.00024, 1151)
+rotation = 1.81675
+scale = Vector2(1.266592, 1.1523476)
+gravity_scale = 0.0
+freeze = true
+script = ExtResource("5_a4gmg")
+
+[node name="Sprite2D" type="Sprite2D" parent="RigidBody2D" unique_id=924561887]
+scale = Vector2(4.1854696, 0.47550473)
+texture = ExtResource("6_f5cwd")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RigidBody2D" unique_id=1250736563]
+position = Vector2(0, -0.5)
+shape = SubResource("RectangleShape2D_q6r6c")
+
+[node name="RigidBody2D2" type="RigidBody2D" parent="." unique_id=2029284632]
+position = Vector2(1199, 557)
+scale = Vector2(2.8636627, 1.3114669)
+gravity_scale = 0.0
+freeze = true
+script = ExtResource("5_a4gmg")
+
+[node name="Sprite2D" type="Sprite2D" parent="RigidBody2D2" unique_id=1679739516]
+texture_repeat = 1
+scale = Vector2(4.1854696, 0.47550473)
+texture = ExtResource("6_f5cwd")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RigidBody2D2" unique_id=1816170847]
+position = Vector2(0, -0.5)
+shape = SubResource("RectangleShape2D_q6r6c")
+
+[node name="squid" parent="." unique_id=1481658730 instance=ExtResource("5_cj7xb")]
+position = Vector2(755, 175)
+mouseDirForce = 1500.0
+tentacle_length = 4
+tentacle_separation = 17.5
+
+[node name="flipper_creature" type="Node2D" parent="." unique_id=208649892]
+position = Vector2(335, 214)
+script = ExtResource("6_bmcrv")
+num_body_nodes = 13
+body_node_radius = 40.0
+body_node_mass = 10.0
+body_node_dist = 30.0
+drawColorDebug = Color(1, 0, 0, 1)
+drawColorCol = Color(0, 1, 0, 1)
+mouseDirForce = 10000.0
+body_node_damping = 4.0
+body_radius_curve = SubResource("Curve_nobap")
+body_angle_bound = 15.0
+flipper_kinematic_radius = 10.0
+flipper_outer_radius = 20.0
+flipper_radius = 35.0
+flipper_node_mass = 6.0
+flipper_node_damping = 3.5
+flipper_I = 10.0
+flipper_damping_roll = 25.0
+flipper_Kp_roll = 90.0
+flipper_dist_1 = 0.13
+flipper_dist_2 = 0.37
+body_angle_compliance = 0.0
+body_collision_compliance = 9.999999999999972e-06
+target_phis = Array[float]([1.048, 0.762])
+target_thetas = Array[float]([3.72, -0.37])
+target_rolls = Array[float]([1.487, -0.44])
+upstroke_target_phi = 2.618
+upstroke_target_theta = -0.524
+flipper_Kp = 147.0
+max_force = 4500.0
+state_switch_times = Array[float]([0.75, 1.0])
+body_roll_kp = 2.5
+body_roll_kd = 1.0
+flipper_distance_compliance = 0.0001
+
+[node name="cosmetic_flipper_creature" type="MeshInstance2D" parent="flipper_creature" unique_id=972814155]
+mesh = SubResource("BoxMesh_ht62w")
+script = ExtResource("7_bmcrv")
+flipper_resolution = 7
+body_resolution = 35
+flipper_height_curve = SubResource("Curve_bmcrv")
+flipper_max_height = 5.0
+flipper_shape_top = SubResource("Curve_ht62w")
+flipper_shape_bottom = SubResource("Curve_a4gmg")
+flipper_center_offset = SubResource("Curve_rl6vq")
+flipper_top_color = Color(0.24340758, 0.39083913, 0.4609375, 1)
+flipper_bottom_color = Color(0.7176471, 0.75686276, 0.69803923, 1)
+flipper_left_color = Color(0.24313726, 0.39215687, 0.4627451, 1)
+flipper_right_color = Color(0.24313726, 0.39215687, 0.4627451, 1)
+body_color = Color(0.24313726, 0.39215687, 0.4627451, 1)
+body_bottom_color = Color(0.7176471, 0.75686276, 0.69803923, 1)
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=19356857]
+modulate = Color(0.61902547, 1, 0.8213127, 1)
+visibility_layer = 2
+z_index = -2
+position = Vector2(1105, 410.00003)
+rotation = -3.1415925
+scale = Vector2(183.60002, -175.9)
+mesh = SubResource("BoxMesh_bmcrv")
+
+[node name="SubViewport" type="SubViewport" parent="." unique_id=1820266817 node_paths=PackedStringArray("target_sprite")]
+transparent_bg = true
+canvas_cull_mask = 4293918722
+size = Vector2i(1152, 648)
+render_target_update_mode = 4
+script = ExtResource("8_ht62w")
+target_sprite = NodePath("../Sprite2D")
+
+[node name="Camera2D" type="Camera2D" parent="SubViewport" unique_id=889532831 groups=["creature_sillhouette_camera"]]
+visibility_layer = 2
+position = Vector2(576, 324)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1242082381]
+visible = false
+
+[connection signal="draw" from="flipper_creature" to="flipper_creature" method="_on_draw"]

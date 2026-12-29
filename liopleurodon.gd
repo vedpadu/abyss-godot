@@ -90,6 +90,7 @@ var state_switch_timer : float
 @export_range(0.0, 0.1, 0.000001, "or_greater", "or_less") var flipper_distance_compliance : float
 
 @export var flipper_attachment_inward : float
+@export var flipper_y : float
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	sim_manager.liopleurodon_temp = self
@@ -114,9 +115,10 @@ func _ready() -> void:
 		var diff = ind - float(ind_low)
 		if ind_low > 0:
 			ind_high = ind_low - 1
-		var offset_y = 20
+		var offset_y = 25
 		if i == 0:
-			offset_y = 30
+			offset_y = 25
+			
 		for j in range(2):
 			var ind_start = (i * 2 + j) * 2
 			var x0 = flipper_radius * cos(target_phis[current_cycle_index] - PI / 2) * cos(target_thetas[current_cycle_index])
