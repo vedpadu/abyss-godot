@@ -22,11 +22,11 @@ _data = [Vector2(0, 0.9785715), 0.0, 0.0, 0, 0, Vector2(1, 0.18571436), 0.0, 0.0
 point_count = 2
 
 [sub_resource type="Curve" id="Curve_ht62w"]
-_data = [Vector2(0, 0.11428583), 0.0, 0.0, 0, 0, Vector2(0.16011237, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.2571429), -2.0034645, 0.0, 0, 0]
+_data = [Vector2(0, 0.6000001), 0.0, 0.0, 0, 0, Vector2(0.16011237, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.2571429), -2.0034645, 0.0, 0, 0]
 point_count = 3
 
 [sub_resource type="Curve" id="Curve_a4gmg"]
-_data = [Vector2(0, 0.17857146), 0.0, 0.0, 0, 0, Vector2(0.10393259, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -0.3548176, 0.0, 0, 0]
+_data = [Vector2(0, 0.49285722), 0.0, 0.0, 0, 0, Vector2(0.10393259, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -0.3548176, 0.0, 0, 0]
 point_count = 3
 
 [sub_resource type="Curve" id="Curve_rl6vq"]
@@ -76,7 +76,7 @@ position = Vector2(0, -0.5)
 shape = SubResource("RectangleShape2D_q6r6c")
 
 [node name="squid" parent="." unique_id=1481658730 instance=ExtResource("5_cj7xb")]
-position = Vector2(984, 169)
+position = Vector2(755, 175)
 mouseDirForce = 1500.0
 tentacle_length = 4
 tentacle_separation = 17.5
@@ -96,9 +96,9 @@ body_radius_curve = SubResource("Curve_nobap")
 body_angle_bound = 15.0
 flipper_kinematic_radius = 10.0
 flipper_outer_radius = 20.0
-flipper_radius = 70.0
-flipper_node_mass = 2.0
-flipper_node_damping = 3.0
+flipper_radius = 35.0
+flipper_node_mass = 6.0
+flipper_node_damping = 3.5
 flipper_I = 10.0
 flipper_damping_roll = 25.0
 flipper_Kp_roll = 90.0
@@ -106,14 +106,14 @@ flipper_dist_1 = 0.13
 flipper_dist_2 = 0.37
 body_angle_compliance = 0.0
 body_collision_compliance = 9.999999999999972e-06
-target_phis = Array[float]([1.8, 2.618])
-target_thetas = Array[float]([3.665, -0.524])
-target_rolls = Array[float]([-1.571, -0.524])
+target_phis = Array[float]([1.048, 0.762])
+target_thetas = Array[float]([3.7199999999999998, -0.37])
+target_rolls = Array[float]([1.487, -0.44])
 upstroke_target_phi = 2.618
 upstroke_target_theta = -0.524
-flipper_Kp = 70.0
-max_force = 2000.0
-state_switch_times = Array[float]([1.0, 1.0])
+flipper_Kp = 147.0
+max_force = 4500.0
+state_switch_times = Array[float]([0.75, 1.0])
 body_roll_kp = 2.5
 body_roll_kd = 1.0
 flipper_distance_compliance = 0.0001
@@ -129,10 +129,11 @@ flipper_shape_top = SubResource("Curve_ht62w")
 flipper_shape_bottom = SubResource("Curve_a4gmg")
 flipper_center_offset = SubResource("Curve_rl6vq")
 flipper_top_color = Color(0.24340758, 0.39083913, 0.4609375, 1)
-flipper_bottom_color = Color(0.71624327, 0.7578125, 0.6974359, 1)
-flipper_left_color = Color(0.20934853, 0.33765894, 0.3984375, 1)
-flipper_right_color = Color(0.20784314, 0.3372549, 0.4, 1)
-body_color = Color(0.21550584, 0.3475901, 0.41015625, 1)
+flipper_bottom_color = Color(0.7176471, 0.75686276, 0.69803923, 1)
+flipper_left_color = Color(0.24313726, 0.39215687, 0.4627451, 1)
+flipper_right_color = Color(0.24313726, 0.39215687, 0.4627451, 1)
+body_color = Color(0.24313726, 0.39215687, 0.4627451, 1)
+body_bottom_color = Color(0.7176471, 0.75686276, 0.69803923, 1)
 
 [node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=19356857]
 modulate = Color(0.61902547, 1, 0.8213127, 1)

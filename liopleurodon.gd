@@ -60,12 +60,15 @@ var flipper_previous_ps : Array[Vector3] = []
 var flipper_prev_ds : Array[Vector3] = []
 var flipper_prev_vs : Array[Vector3] = []
 var flipper_prev_as : Array[Vector3] = []
+var flipper_prev_rights : Array[Vector3] = []
+var flipper_prev_ups : Array[Vector3] = []
 var body_rolls : Array[float] = []
 var body_roll_vels : Array[float] = []
 var prev_omega : Array[float] = []
 var creatureId : int
 var ready_for_next : bool
 var new_target_acquired : bool
+
 
 var flipper_rolls : Array[float] = []
 var flipper_omegas : Array[float] = []
@@ -85,6 +88,8 @@ var state_switch_timer : float
 @export var body_roll_kp : float
 @export var body_roll_kd : float
 @export_range(0.0, 0.1, 0.000001, "or_greater", "or_less") var flipper_distance_compliance : float
+
+@export var flipper_attachment_inward : float
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	sim_manager.liopleurodon_temp = self
@@ -116,10 +121,11 @@ func _ready() -> void:
 			var ind_start = (i * 2 + j) * 2
 			var x0 = flipper_radius * cos(target_phis[current_cycle_index] - PI / 2) * cos(target_thetas[current_cycle_index])
 			var y0 = flipper_radius * cos(target_phis[current_cycle_index] - PI / 2) * sin(target_thetas[current_cycle_index])
+			var z0 = flipper_radius * sin(target_phis[i] - PI / 2)
 			var body_radius = body_radius_curve.sample(flipper_dists[i]) * body_node_radius
 			print(body_radius)
 			if j == 0:
-				flipper_attachment_0_angle.append(asin(offset_y / body_radius))
+				flipper_attachment_0_angle.append(asin(offset_y / (body_radius)))
 			else:
 				flipper_attachment_0_angle.append(PI - asin(offset_y / body_radius))
 			print("Flipper Attach: ", flipper_attachment_0_angle[i])
@@ -132,6 +138,18 @@ func _ready() -> void:
 			flipper_prev_ds.append(Vector3())
 			flipper_prev_vs.append(Vector3())
 			flipper_prev_as.append(Vector3())
+			
+			var reference = Vector3.UP
+			var n0 = Vector3(x0, y0, z0).normalized()
+			if abs(n0.dot(reference)) > 0.99:
+				reference = Vector3.RIGHT
+
+			var up_local = (reference - n0 * n0.dot(reference)).normalized()
+			var right_local = n0.cross(up_local).normalized()
+			flipper_prev_rights.append(right_local)
+			flipper_prev_ups.append(up_local)
+			
+			
 			
 			
 			var xf = flipper_radius * cos(target_phis[current_cycle_index + 1] - PI / 2) * cos(target_thetas[current_cycle_index + 1])
@@ -171,6 +189,8 @@ func _ready() -> void:
 		var n0 = Vector3(x0, y0, z0).normalized()
 		var nf = Vector3(xf, yf, zf).normalized()
 		var tangent = nf - n0.dot(nf) * n0
+
+		
 		
 		ideal_dirs.append(tangent.normalized())
 		
@@ -187,6 +207,28 @@ func projected_dynamics(p: Vector3, v: Vector3, F: Vector3, m:float, R: float) -
 	var az = F.z / m - normal_accel * p.z
 
 	return Vector3(ax, ay, az)
+	
+func get_spherical_rotation(phi: float, theta: float) -> Quaternion:
+	var q_theta = Quaternion(
+		Vector3(0, 0, 1),
+		theta
+	)
+
+	var q_phi = Quaternion(
+		Vector3(0, 1, 0),
+		(phi - PI / 2.0)
+	)
+
+	return q_theta * q_phi
+
+func get_canonical_frame(phi: float, theta: float):
+	var q = get_spherical_rotation(phi, theta)
+
+	var n = q * Vector3(1, 0, 0)
+	var up = q * Vector3(0, 1, 0)
+	var right = q * Vector3(0, 0, 1)
+
+	return [n, up, right]
 
 func _physics_process(delta: float) -> void:
 	for i in range(num_body_nodes):
@@ -206,17 +248,21 @@ func _physics_process(delta: float) -> void:
 			sim_manager.applyForce(bodyNodeIndices[i],target * mouseDirForce / 1.2)
 		
 		var v0 = sim_manager.get_position_2d(bodyNodeIndices[0]) - sim_manager.get_prev_position_2d(bodyNodeIndices[0])
+		var roll_target = 0
+		if v0.x < 0:
+			roll_target = PI
 		if i > 0 and i < num_body_nodes - 1:
 			var v1 = sim_manager.get_position_2d(bodyNodeIndices[i - 1]) - sim_manager.get_position_2d(bodyNodeIndices[i])
 			var v2 = sim_manager.get_position_2d(bodyNodeIndices[i + 1]) - sim_manager.get_position_2d(bodyNodeIndices[i])
 			var curvature = atan2(v1.x * v2.y - v1.y * v2.x, v1.dot(v2))
-			var roll_target = 0
-			if v0.x < 0:
-				roll_target = PI
+			
+			
 			roll_target += curvature * curvature_roll_factor
-			var error = wrapf(roll_target - body_rolls[i], -PI, PI)
-			body_roll_vels[i] += (body_roll_kp * error - body_roll_kd * body_roll_vels[i]) * delta
-			body_rolls[i] += body_roll_vels[i] * delta
+		var error = wrapf(roll_target - body_rolls[i], -PI, PI)
+		body_roll_vels[i] += (body_roll_kp * error - body_roll_kd * body_roll_vels[i]) * delta
+		body_rolls[i] += body_roll_vels[i] * delta
+	#print(body_rolls[4])
+	#print((body_rolls[4] + PI))
 		
 	
 	state_switch_timer += delta
@@ -229,7 +275,6 @@ func _physics_process(delta: float) -> void:
 		new_target_acquired = true
 		ready_for_next = false
 	run_flipper_control_temp(delta)
-		
 		
 		
 	if new_target_acquired:
@@ -295,7 +340,6 @@ func run_flipper_control_temp(delta: float):
 		
 
 		var p = pos_3d
-		var v2 = (p - flipper_previous_ps[i]) / delta
 		
 		
 		
@@ -316,8 +360,27 @@ func run_flipper_control_temp(delta: float):
 		var up = right.cross(forward).normalized()
 
 		#var up = right.cross(forward).normalized()
-		var right_local = n0.cross(Vector3.UP).normalized()
-		var up_local = right_local.cross(n0).normalized()
+		#var q = Quaternion(flipper_previous_ps[i].normalized(), n0)
+#
+		#var right_local = (q * flipper_prev_rights[i]).normalized()
+		#var up_local = right_local.cross(n0).normalized()
+		#flipper_prev_rights[i] = right_local
+		#var q = Quaternion(flipper_previous_ps[i].normalized(), n0)
+#
+		#var up_local = (q * flipper_prev_ups[i]).normalized()
+		#var right_local = n0.cross(up_local).normalized()
+
+		#prev_n0 = n0
+		#flipper_prev_rights[i] = right_local
+		#flipper_prev_ups[i] = up_local
+		var q = Quaternion(flipper_previous_ps[i].normalized(), n0)
+		flipper_prev_ups[i] = q * flipper_prev_ups[i]
+		flipper_prev_ups[i] = (
+			flipper_prev_ups[i] - n0 * flipper_prev_ups[i].dot(n0)
+		).normalized()
+		
+		#var right_local = n0.cross(Vector3.UP).normalized()
+		#var up_local = right_local.cross(n0).normalized()
 		var cross_mag = n0.cross(n_target).length()
 		var dot_val = clamp(n0.dot(n_target), -1.0, 1.0)
 
@@ -325,11 +388,13 @@ func run_flipper_control_temp(delta: float):
 	
 		var tangent = n_target - n0.dot(n_target) * n0
 		var tangent_mag = tangent.length()
-		var roll_dir = cos(flipper_rolls[i]) * up_local + sin(flipper_rolls[i]) * right_local
-		
-		var d_target = tangent.normalized() if tangent_mag > 1e-8 else roll_dir
-		if d_target.dot(ideal_dirs[current_cycle_index]) < 0:
-			d_target = -d_target
+		#var roll_dir = cos(flipper_rolls[i]) * up_local + sin(flipper_rolls[i]) * right_local
+		var d_target = tangent.normalized()
+		#var d_target = tangent.normalized() if tangent_mag > 1e-8 else roll_dir
+		#if d_target.dot(ideal_dirs[current_cycle_index]) < 0:
+		#	d_target = -d_target
+		#if i == 0:
+		#	print(flipper_rols[i])
 		
 		#var facing_distance = 2.0 # World-space distance
 #
@@ -354,7 +419,16 @@ func run_flipper_control_temp(delta: float):
 		d -= d.dot(n0) * n0
 	
 
-		var roll_target_dir = cos(roll_target) * up_local + sin(roll_target) * right_local
+		var target_frame = get_canonical_frame(target_phis[target_ind], target_thetas[target_ind])
+
+		var target_n = target_frame[0]
+		var target_up = target_frame[1]
+		var target_right = target_frame[2]
+		var target_roll_dir = (
+			cos(roll_target) * target_up +
+			sin(roll_target) * target_right
+		)
+		#var roll_target_dir = cos(roll_target) * up_local + sin(roll_target) * right_local
 
 		#var blend = clamp(1.0 - dist / 0.5, 0.0, 1.0)
 		#
@@ -362,19 +436,28 @@ func run_flipper_control_temp(delta: float):
 		#	blend = 1
 #
 		#var desired_dir = (1.0 - blend) * d + blend * roll_target_dir
-		var desired_dir = roll_target_dir
+		#var desired_dir = roll_target_dir
 
-		desired_dir -= desired_dir.dot(n0) * n0
+		#desired_dir -= desired_dir.dot(n0) * n0
 
 		
 		
-		var alignment = clamp(roll_dir.dot(desired_dir), -1.0, 1.0)
+		#var alignment = clamp(roll_dir.dot(desired_dir), -1.0, 1.0)
 
-		var roll_error = atan2(
-			n0.dot(roll_dir.cross(desired_dir)),
-			alignment
+		#var roll_error = atan2(
+		#	n0.dot(roll_dir.cross(desired_dir)),
+		#	alignment
+		#)
+
+		var target_roll_relative = atan2(
+			target_roll_dir.dot(n0.cross(flipper_prev_ups[i])),
+			target_roll_dir.dot(flipper_prev_ups[i])
 		)
-
+		var roll_error = wrapf(
+			target_roll_relative - flipper_rolls[i],
+			-PI,
+			PI
+		)
 		
 		
 		if new_target_acquired:
@@ -393,7 +476,7 @@ func run_flipper_control_temp(delta: float):
 
 		
 		var F_apply_3d = (ex_3d * F.x + u_3d * F.y + v_3d * F.z)
-		F_apply_3d = Vector3(F_apply_3d.x, -F_apply_3d.y, F_apply_3d.z)
+		F_apply_3d = Vector3(F_apply_3d.x, -F_apply_3d.y, F_apply_3d.z) + Vector3((flipper_node_mass * flipper_target_accels[i]).x,(flipper_node_mass * flipper_target_accels[i]).y, 0)
 		
 		#if (v2.length() > 500.0):
 		#	print(i)
@@ -401,6 +484,7 @@ func run_flipper_control_temp(delta: float):
 		var roll_accel = flipper_Kp_roll * roll_error - flipper_damping_roll * flipper_omegas[i]
 		flipper_omegas[i] = flipper_omegas[i] + (roll_accel / flipper_I) * delta
 		flipper_rolls[i] = flipper_rolls[i] + flipper_omegas[i] * delta
+		#flipper_rolls[i] = target_roll_relative
 		
 		if ((p - n_target * R).length() < 3) and not ready_for_next:
 			ready_for_next = true
@@ -459,11 +543,11 @@ func _on_draw() -> void:
 			arrow_width
 		)
 
-	for i in range(flipper_particles.size()):
-		var ind: int = flipper_particles[i]
-		var color = drawColorDebug
-		if sim_manager.isColliding[ind]:
-			color = drawColorCol
-		#if sim_manager.isColliding[ind]:
-		#	color = drawColorCo
-		draw_arc(sim_manager.get_position_2d(ind) - position, sim_manager.invMassRadiiDamping[ind].y, 0, 2 * PI, 30, color, -1.0, false)
+	#for i in range(flipper_particles.size()):
+	#	var ind: int = flipper_particles[i]
+	#	var color = drawColorDebug
+	#	if sim_manager.isColliding[ind]:
+	#		color = drawColorCol
+	#	#if sim_manager.isColliding[ind]:
+	#	#	color = drawColorCo
+	#	draw_arc(sim_manager.get_position_2d(ind) - position, sim_manager.invMassRadiiDamping[ind].y, 0, 2 * PI, 30, color, -1.0, false)

@@ -15,6 +15,7 @@ extends MeshInstance2D
 @export var flipper_left_color : Color
 @export var flipper_right_color : Color
 @export var body_color : Color
+@export var body_bottom_color : Color
 var flipper_meshes = []
 var flipper_draw_orders := PackedInt32Array()
 
@@ -26,12 +27,16 @@ var flipper_depths := PackedFloat32Array()
 var body_verts := PackedVector2Array()
 var body_indices := PackedInt32Array()
 var body_colors := PackedColorArray()
+var body_attributes := PackedByteArray()
 var body_uvs := PackedVector2Array()
+var body_rolls := PackedFloat32Array()
 
 var sillhouette_mesh : MeshInstance2D
+var start_time : float
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	await physics_handler.ready
+	start_time = Time.get_ticks_msec() / 1000.0
 	initialize_flipper_mesh()
 	pass # Replace with function body.
 
@@ -50,21 +55,25 @@ func run_body_calculations(init_pass: bool):
 	if init_pass:
 		body_verts.resize((body_resolution) * 2) # extra set of vertices to cut off color regions
 		body_colors.resize((body_resolution) * 2)
+		body_rolls.resize((body_resolution) * 2)
+		body_attributes.resize((body_resolution) * 2 * 12)
 		body_indices.resize((body_resolution - 1) * 6)
 		body_uvs.resize((body_resolution) * 2)
 		
 	for i in range(body_resolution):
 		# corresponding index in the physics nodes
 		var physics_ind: float = (float(i) / (body_resolution - 1)) * (physics_nodes.size() - 1)
-		
+		var roll : float
 		var p : Vector2
 		var tangent: Vector2
 		if int(physics_ind) == physics_nodes.size() - 1: # ending node
 			p = sim_manager.get_position_2d(physics_nodes[physics_nodes.size() - 1])
 			tangent = p - sim_manager.get_position_2d(physics_nodes[physics_nodes.size() - 2])
+			roll = physics_handler.body_rolls[physics_nodes.size() - 1]
 		elif i == 0: # starting node
 			p = sim_manager.get_position_2d(physics_nodes[0]) 
 			tangent = sim_manager.get_position_2d(physics_nodes[1]) - p
+			roll = physics_handler.body_rolls[0]
 		else:
 			var prev = int(physics_ind)
 			var next = prev + 1
@@ -73,6 +82,7 @@ func run_body_calculations(init_pass: bool):
 			var next_p = sim_manager.get_position_2d(physics_nodes[next])
 			p = prev_p + interp * (next_p - prev_p)
 			tangent = next_p - prev_p
+			roll = physics_handler.body_rolls[prev] + interp * (physics_handler.body_rolls[next] - physics_handler.body_rolls[prev])
 		tangent = tangent.normalized()
 		var normal = Vector2(-tangent.y, tangent.x)
 		var rad = physics_handler.body_node_radius * physics_handler.body_radius_curve.sample(float(i) / float(body_resolution - 1))
@@ -88,6 +98,16 @@ func run_body_calculations(init_pass: bool):
 		var distUV = rad / float(physics_handler.body_units_length)
 		body_uvs[current_left] = Vector2(0.5 - distUV, float(i) / (body_resolution - 1))
 		body_uvs[current_right] = Vector2(0.5 + distUV, float(i) / (body_resolution - 1))
+		body_rolls[current_left] = roll
+		body_rolls[current_right] = roll
+		body_attributes.encode_float(current_left * 12, body_uvs[current_left].x)
+		body_attributes.encode_float(current_left * 12 + 4, body_uvs[current_left].y)
+		#body_attributes.encode_float(current_left * 12 + 8, (1.0 + sin((Time.get_ticks_msec() / 1000.0 - start_time))) / 2)
+		body_attributes.encode_float(current_left * 12 + 8, roll)
+		
+		body_attributes.encode_float(current_right * 12, body_uvs[current_right].x)
+		body_attributes.encode_float(current_right * 12 + 4, body_uvs[current_right].y)
+		body_attributes.encode_float(current_right * 12 + 8, roll)
 		if init_pass and i > 0:
 			body_indices[6 * (i - 1)] = (current_left)
 			body_indices[6 * (i - 1) + 1] = (current_left - 2)
@@ -102,7 +122,8 @@ func run_flipper_calculations(init_pass: bool):
 	# in the middle band, there are flipper_resolution * 4 vertices
 	var num_flippers = physics_handler.flipper_targets.size()
 	var num_verts_one_flipper = 2 * (flipper_resolution * 2)
-	var num_inds_one_flipper = 2 * ((flipper_resolution - 1) * 6) + 2 * ((flipper_resolution - 1) * 6) + 6
+	var num_inds_one_flipper = 2 * ((flipper_resolution - 1) * 6) + 2 * ((flipper_resolution - 1) * 6) + 6 + 6
+	#var num_inds_one_flipper = 2 * ((flipper_resolution - 1) * 6) + 2 * ((flipper_resolution - 1) * 6) + 6
 	if init_pass:
 		flipper_verts.resize(num_flippers * num_verts_one_flipper)
 		flipper_indices.resize(num_flippers * num_inds_one_flipper)
@@ -196,9 +217,9 @@ func run_flipper_calculations(init_pass: bool):
 		var forward = ex_3d * n0.x + u_3d * n0.y + v_3d * n0.z
 		var roll = physics_handler.flipper_rolls[i]
 		var reference_up = u_3d
-		if i % 2 == 1:
-			#reference_up = -u_3d
-			roll = -roll
+		#if i % 2 == 1:
+		#	#reference_up = -u_3d
+		#	roll = -roll
 		var right = forward.cross(reference_up).normalized()
 		var up = right.cross(forward).normalized()
 		
@@ -208,18 +229,31 @@ func run_flipper_calculations(init_pass: bool):
 			right = right.normalized()
 		#var up = right.cross(forward).normalized()
 
+		#var q = Quaternion(physics_handler.flipper_previous_ps[i].normalized(), n0)
 
-		var right_local = n0.cross(Vector3.UP).normalized()
-		var up_local = right_local.cross(n0).normalized()
+		#var right_local = physics_handler.flipper_prev_rights[i]
+		#var up_local = physics_handler.flipper_prev_ups[i]
+
+
+		#var right_local = n0.cross(Vector3.UP).normalized()
+		##if i % 2 == 1:
+		##	right_local = n0.cross(Vector3.UP).normalized()
+		#var up_local = right_local.cross(n0).normalized()
+		
+		var right_local = n0.cross(physics_handler.flipper_prev_ups[i])
+		var up_local = physics_handler.flipper_prev_ups[i]
 		#var roll_dir = cos(roll) * up + sin(roll) * right
-		var roll_dir = cos(physics_handler.flipper_rolls[i]) * up_local + sin(physics_handler.flipper_rolls[i]) * right_local
+		var roll_dir = cos(roll) * up_local + sin(roll) * right_local
 		var other_dir = roll_dir.cross(n0)
 		
 		#if i % 2 == 1:
 		#	roll = -roll
-		var roll_dir_world =  cos(roll) * up + sin(roll) * right
+		#var roll_dir_world =  cos(roll) * up + sin(roll) * right
 		
-		var other_dir_world = roll_dir_world.cross(forward)
+		var roll_dir_world = ex_3d * roll_dir.x + u_3d * roll_dir.y + v_3d * roll_dir.z
+		
+		var other_dir_world = ex_3d * other_dir.x + u_3d * other_dir.y + v_3d * other_dir.z
+		#var other_dir_world = roll_dir_world.cross(forward)
 		#if i == 3:
 		#	print("roll: ", physics_handler.flipper_rolls[i])
 		#	print("Roll Dir: ", roll_dir_world)
@@ -257,15 +291,19 @@ func run_flipper_calculations(init_pass: bool):
 			var sample_pt = float(j) / (flipper_resolution - 1)
 			var o = flipper_center_offset.sample(sample_pt)
 			var h = flipper_height_curve.sample(sample_pt) * flipper_max_height
-			var left_pt_top = p * sample_pt + roll_dir * h + other_dir * (o + -flipper_shape_bottom.sample(sample_pt) * physics_handler.flipper_outer_radius)
-			var right_pt_top = p * sample_pt + roll_dir * h + other_dir * (o + flipper_shape_top.sample(sample_pt) * physics_handler.flipper_outer_radius)
-			var left_pt_bot = p * sample_pt + roll_dir * -h + other_dir * (o + -flipper_shape_bottom.sample(sample_pt) * physics_handler.flipper_outer_radius)
-			var right_pt_bot = p * sample_pt + roll_dir * -h + other_dir * (o + flipper_shape_top.sample(sample_pt) * physics_handler.flipper_outer_radius)
+			var left_pt_top = p * 2 * sample_pt + roll_dir * h + other_dir * (o + -flipper_shape_bottom.sample(sample_pt) * physics_handler.flipper_outer_radius)
+			var right_pt_top = p * 2 * sample_pt + roll_dir * h + other_dir * (o + flipper_shape_top.sample(sample_pt) * physics_handler.flipper_outer_radius)
+			var left_pt_bot = p * 2 * sample_pt + roll_dir * -h + other_dir * (o + -flipper_shape_bottom.sample(sample_pt) * physics_handler.flipper_outer_radius)
+			var right_pt_bot = p * 2 * sample_pt + roll_dir * -h + other_dir * (o + flipper_shape_top.sample(sample_pt) * physics_handler.flipper_outer_radius)
 			
 			left_pt_top = ex_3d * left_pt_top.x + u_3d * left_pt_top.y + v_3d * left_pt_top.z
 			right_pt_top = ex_3d * right_pt_top.x + u_3d * right_pt_top.y + v_3d * right_pt_top.z
 			left_pt_bot = ex_3d * left_pt_bot.x + u_3d * left_pt_bot.y + v_3d * left_pt_bot.z
 			right_pt_bot = ex_3d * right_pt_bot.x + u_3d * right_pt_bot.y + v_3d * right_pt_bot.z
+			#left_pt_top = left_pt_top - 0.4 * p
+			#right_pt_top = right_pt_top - 0.4 * p
+			#left_pt_bot = left_pt_bot - 0.4 * p
+			#right_pt_bot = right_pt_bot - 0.4 * p
 			var currentLeft = i * num_verts_one_flipper + j * 2
 			var currentRight = i * num_verts_one_flipper + j * 2 + 1
 			flipper_verts[currentLeft] = Vector2(left_pt_top.x, -left_pt_top.y) + sim_manager.get_position_2d(physics_handler.flipper_particles[i * 2]) - global_position
@@ -282,7 +320,8 @@ func run_flipper_calculations(init_pass: bool):
 				var start_top_tris = i * num_inds_one_flipper + (j - 1) * 6
 				var start_bot_tris = i * num_inds_one_flipper + ((flipper_resolution - 1) * 6) + (j - 1) * 6
 				var start_left_band = i * num_inds_one_flipper + 2 * ((flipper_resolution - 1) * 6) + (j - 1) * 6
-				var start_right_band = i * num_inds_one_flipper + 3 * ((flipper_resolution - 1) * 6) + (j - 1) * 6
+				#var start_right_band = i * num_inds_one_flipper + 3 * ((flipper_resolution - 1) * 6) + (j - 1) * 6
+				var start_right_band = i * num_inds_one_flipper + 3 * ((flipper_resolution - 1) * 6) + (j - 1) * 6 + 6
 				#TODO: band triangles
 				flipper_indices[start_top_tris] = j * 2 - 2
 				flipper_indices[start_top_tris + 1] = j * 2 + 1 - 2
@@ -317,32 +356,54 @@ func run_flipper_calculations(init_pass: bool):
 				flipper_indices[start_right_band + 5] = (j * 2 + 1) - 2 + flipper_resolution * 2
 		
 		if init_pass:
-			flipper_indices[i * num_inds_one_flipper + 4 * ((flipper_resolution - 1) * 6)] = (flipper_resolution - 1) * 2
-			flipper_indices[i * num_inds_one_flipper + 4 * ((flipper_resolution - 1) * 6) + 1] = (flipper_resolution - 1) * 2 + 1
-			flipper_indices[i * num_inds_one_flipper + 4 * ((flipper_resolution - 1) * 6) + 2] = (flipper_resolution - 1) * 2 + 1 + flipper_resolution * 2
+			flipper_indices[6 + i * num_inds_one_flipper + 4 * ((flipper_resolution - 1) * 6)] = (flipper_resolution - 1) * 2
+			flipper_indices[6 + i * num_inds_one_flipper + 4 * ((flipper_resolution - 1) * 6) + 1] = (flipper_resolution - 1) * 2 + 1
+			flipper_indices[6 + i * num_inds_one_flipper + 4 * ((flipper_resolution - 1) * 6) + 2] = (flipper_resolution - 1) * 2 + 1 + flipper_resolution * 2
 			
-			flipper_indices[i * num_inds_one_flipper + 4 * ((flipper_resolution - 1) * 6) + 3] = (flipper_resolution - 1) * 2
-			flipper_indices[i * num_inds_one_flipper + 4 * ((flipper_resolution - 1) * 6) + 4] = (flipper_resolution - 1) * 2 + 1 + flipper_resolution * 2
-			flipper_indices[i * num_inds_one_flipper + 4 * ((flipper_resolution - 1) * 6) + 5] = (flipper_resolution - 1) * 2 + flipper_resolution * 2
+			flipper_indices[6 + i * num_inds_one_flipper + 4 * ((flipper_resolution - 1) * 6) + 3] = (flipper_resolution - 1) * 2
+			flipper_indices[6 + i * num_inds_one_flipper + 4 * ((flipper_resolution - 1) * 6) + 4] = (flipper_resolution - 1) * 2 + 1 + flipper_resolution * 2
+			flipper_indices[6 + i * num_inds_one_flipper + 4 * ((flipper_resolution - 1) * 6) + 5] = (flipper_resolution - 1) * 2 + flipper_resolution * 2
+			
+			flipper_indices[i * num_inds_one_flipper + 3 * ((flipper_resolution - 1) * 6)] = (0) * 2
+			flipper_indices[i * num_inds_one_flipper + 3 * ((flipper_resolution - 1) * 6) + 1] = (0) * 2 + 1
+			flipper_indices[i * num_inds_one_flipper + 3 * ((flipper_resolution - 1) * 6) + 2] = (0) * 2 + 1 + flipper_resolution * 2
+			
+			flipper_indices[i * num_inds_one_flipper + 3 * ((flipper_resolution - 1) * 6) + 3] = (0) * 2
+			flipper_indices[i * num_inds_one_flipper + 3 * ((flipper_resolution - 1) * 6) + 4] = (0) * 2 + 1 + flipper_resolution * 2
+			flipper_indices[i * num_inds_one_flipper + 3 * ((flipper_resolution - 1) * 6) + 5] = (0) * 2 + flipper_resolution * 2
 	
 func initialize_flipper_mesh():
 	run_body_calculations(true)
+	# Shift the custom format enum into the CUSTOM0 bit slot
+	var flags: int = Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	
 	var arrays_body := []
 	arrays_body.resize(Mesh.ARRAY_MAX)
 	arrays_body[Mesh.ARRAY_VERTEX] = body_verts
 	arrays_body[Mesh.ARRAY_INDEX] = body_indices
-	arrays_body[Mesh.ARRAY_COLOR] = body_colors
 	arrays_body[Mesh.ARRAY_TEX_UV] = body_uvs
+	arrays_body[Mesh.ARRAY_CUSTOM0] = body_rolls
 	
 	var body_arr_mesh := ArrayMesh.new()
-	body_arr_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays_body)
+	body_arr_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays_body, [], {}, flags)
 	mesh = body_arr_mesh
 	z_index = 0
 	
 	var body_material = ShaderMaterial.new()
 	body_material.shader = load("res://shaders/liopleurodon_body.gdshader")
 	body_material.set_shader_parameter("body_color", body_color)
+	body_material.set_shader_parameter("body_length", physics_handler.body_units_length)
+	body_material.set_shader_parameter("body_bottom_color", body_bottom_color)
+	
+	var curve_points := PackedVector2Array()
+	# if change here have to change in shader as well
+	var num_points = 32
+	curve_points.resize(num_points)
+	for i in range(num_points):
+		var sample_point = (float(i) / (num_points - 1))
+		curve_points[i] = Vector2(float(i) / (num_points - 1), physics_handler.body_node_radius * physics_handler.body_radius_curve.sample(sample_point))
+	body_material.set_shader_parameter("body_radius_curve_points", curve_points)
+	
 	material = body_material
 	
 	sillhouette_mesh = MeshInstance2D.new()
@@ -355,15 +416,14 @@ func initialize_flipper_mesh():
 	
 	var num_flippers = physics_handler.flipper_targets.size()
 	var num_verts_one_flipper = 2 * (flipper_resolution * 2)
-	var num_inds_one_flipper = 2 * ((flipper_resolution - 1) * 6) + 2 * ((flipper_resolution - 1) * 6) + 6
+	var num_inds_one_flipper = 2 * ((flipper_resolution - 1) * 6) + 2 * ((flipper_resolution - 1) * 6) + 6 + 6
 	for i in range(num_flippers):
 		for j in range(4):
 			var mesh_t = MeshInstance2D.new()
 			add_child(mesh_t)
 			mesh_t.position = Vector2(0, 0)
 			flipper_meshes.append(mesh_t)
-		# Shift the custom format enum into the CUSTOM0 bit slot
-		var flags: int = Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+		
 		var arrays_flip_top := []
 		arrays_flip_top.resize(Mesh.ARRAY_MAX)
 		arrays_flip_top[Mesh.ARRAY_VERTEX] = flipper_verts.slice(i * num_verts_one_flipper, i * num_verts_one_flipper + (flipper_resolution * 2))
@@ -379,19 +439,15 @@ func initialize_flipper_mesh():
 		var arrays_flip_left := []
 		arrays_flip_left.resize(Mesh.ARRAY_MAX)
 		arrays_flip_left[Mesh.ARRAY_VERTEX] = flipper_verts.slice(i * num_verts_one_flipper, (i + 1) * num_verts_one_flipper)
-		arrays_flip_left[Mesh.ARRAY_INDEX] = flipper_indices.slice(i * num_inds_one_flipper + 2 * ((flipper_resolution - 1) * 6), i * num_inds_one_flipper + 3 * ((flipper_resolution - 1) * 6))
+		arrays_flip_left[Mesh.ARRAY_INDEX] = flipper_indices.slice(i * num_inds_one_flipper + 2 * ((flipper_resolution - 1) * 6), i * num_inds_one_flipper + 3 * ((flipper_resolution - 1) * 6) + 6)
 		arrays_flip_left[Mesh.ARRAY_CUSTOM0] = flipper_depths.slice(i * num_verts_one_flipper, (i + 1) * num_verts_one_flipper)
 		
 		var arrays_flip_right := []
 		arrays_flip_right.resize(Mesh.ARRAY_MAX)
 		arrays_flip_right[Mesh.ARRAY_VERTEX] = flipper_verts.slice(i * num_verts_one_flipper, (i + 1) * num_verts_one_flipper)
-		arrays_flip_right[Mesh.ARRAY_INDEX] = flipper_indices.slice(i * num_inds_one_flipper + 3 * ((flipper_resolution - 1) * 6), (i + 1) * num_inds_one_flipper)
+		arrays_flip_right[Mesh.ARRAY_INDEX] = flipper_indices.slice(i * num_inds_one_flipper + 3 * ((flipper_resolution - 1) * 6) + 6, (i + 1) * num_inds_one_flipper)
 		arrays_flip_right[Mesh.ARRAY_CUSTOM0] = flipper_depths.slice(i * num_verts_one_flipper, (i + 1) * num_verts_one_flipper)
-		#var arrays_flip_right := []
-		#arrays_flip_right.resize(Mesh.ARRAY_MAX)
-		#arrays_flip_right[Mesh.ARRAY_VERTEX] = flipper_verts
-		#arrays_flip_right[Mesh.ARRAY_INDEX] = flipper_indices.slice(i * num_inds_one_flipper + 3 * ((flipper_resolution - 1) * 6), i * num_inds_one_flipper + 4 * ((flipper_resolution - 1) * 6) + 6)
-		#
+		
 		var flip_top_material = ShaderMaterial.new()
 		flip_top_material.shader = load("res://shaders/flipper_planes.gdshader")
 		flip_top_material.set_shader_parameter("fin_color", flipper_top_color)
@@ -440,6 +496,11 @@ func update_flipper_mesh():
 			0,
 			0,
 			body_verts.to_byte_array()
+		)
+	mesh.surface_update_attribute_region(
+			0,
+			0,
+			body_attributes
 		)
 	
 	sillhouette_mesh.mesh.surface_update_vertex_region(
