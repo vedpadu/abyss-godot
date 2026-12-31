@@ -11,6 +11,8 @@ varying vec4 roll;
 uniform vec2 body_radius_curve_points[num_points];
 uniform float body_length;
 
+uniform sampler2D silhouette_texture : filter_nearest;
+
 float sample_body_radius_curve(float y) {
 	int ind_low = int(y * (float(num_points) - 1.0));
 	float interp = y * (float(num_points) - 1.0) - float(ind_low);
@@ -38,23 +40,10 @@ void fragment() {
 	float true_y = y * cos(roll_n) + orig_x * sin(roll_n);
 
 	COLOR = true_y < (-25.0) ? body_bottom_color : body_color;
-	//if (rad < 10.0)
-	//{
-	//	COLOR = vec4(0.0, 0.0, 1.0, 1.0);
-	//}
-	//COLOR = body_color;
-	//if (true_y > 0.0){
-	//	COLOR = body_bottom_color;
-	//}
-	////COLOR = vec4(0.0, UV.x, 0.0, 1.0);
-	//COLOR = vec4(roll.x, 0.0, 0.0, 1.0);
-	//COLOR = vec4(UV.x, UV.y, 0.0, 1.0);
-	//COLOR = vec4(0.0, 1.0, alpha_mult, 1.0);
-	//COLOR = vec4(SCREEN_UV.x, SCREEN_UV.y, 0.0, 1.0);
-	//COLOR.rgba = vec4(mask_uv.x, mask_uv.y, 0, 1.0);
 	
-	//COLOR.rgba = mix(COLOR.rgba, brown_noise_color, noise);
-	//COLOR.rgba = vec4(noise, 0, 0, 1);
+	vec2 uv = vec2(SCREEN_UV.x, SCREEN_UV.y);
+	vec4 mask = texture(silhouette_texture, uv);
+	//COLOR = vec4(mask.r, mask.g, mask.b, 1.0);
 	
 }
 

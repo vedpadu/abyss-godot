@@ -3,7 +3,7 @@ extends SubViewport
 @export var target_sprite: Sprite2D
 #@onready var sub_viewport: SubViewport = $SubViewport
 func _ready() -> void:
-	world_2d = get_viewport().world_2d
+	#world_2d = get_viewport().world_2d
 	target_sprite.texture = get_texture()
 	
 	print("VIEWPORT")

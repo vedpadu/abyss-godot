@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dfin212lehwpr"]
 
-[ext_resource type="Shader" uid="uid://chwmwe626qxdq" path="res://3dcube.gdshader" id="1_vfbom"]
+[ext_resource type="Shader" uid="uid://chwmwe626qxdq" path="res://shaders/3dcube.gdshader" id="1_vfbom"]
 [ext_resource type="Script" uid="uid://7brkyqc47sgp" path="res://flipper_test_3d.gd" id="1_xni7u"]
 [ext_resource type="Script" uid="uid://deskw3k6jxi5s" path="res://camera_3d_move.gd" id="2_k3vmh"]
 [ext_resource type="Script" uid="uid://2pfcgj0bvsbm" path="res://flipper_test_second.gd" id="3_djtx6"]

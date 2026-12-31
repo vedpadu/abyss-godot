@@ -7,6 +7,8 @@
 [ext_resource type="Texture2D" uid="uid://dqvpdcyocvqhb" path="res://Square.png" id="6_f5cwd"]
 [ext_resource type="Script" uid="uid://b3das3qw4pnh3" path="res://cosmetic_flipper_creature.gd" id="7_bmcrv"]
 [ext_resource type="Script" uid="uid://bnuo3to3rvltc" path="res://creature_sillhouette_viewer.gd" id="8_ht62w"]
+[ext_resource type="Script" uid="uid://bweetdnkbgsek" path="res://depth_cam_script.gd" id="8_rl6vq"]
+[ext_resource type="Shader" uid="uid://cvqpqkfeb068v" path="res://shaders/depth_texture.gdshader" id="9_rl6vq"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_q6r6c"]
 size = Vector2(1070, 121)
@@ -38,6 +40,14 @@ _data = [Vector2(0, 0), 0.0, 0.5527966, 0, 0, Vector2(1e-05, 0), 0.23839168, 0.2
 point_count = 4
 
 [sub_resource type="BoxMesh" id="BoxMesh_bmcrv"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_ht62w"]
+flip_faces = true
+size = Vector2(2, 2)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ht62w"]
+render_priority = 0
+shader = ExtResource("9_rl6vq")
 
 [node name="simulation" type="Node2D" unique_id=965392939]
 
@@ -80,7 +90,8 @@ position = Vector2(0, -0.5)
 shape = SubResource("RectangleShape2D_q6r6c")
 
 [node name="squid" parent="." unique_id=1481658730 instance=ExtResource("5_cj7xb")]
-position = Vector2(824, 223)
+process_mode = 4
+position = Vector2(1717, 214)
 mouseDirForce = 1500.0
 tentacle_length = 4
 tentacle_separation = 17.5
@@ -157,11 +168,48 @@ render_target_update_mode = 4
 script = ExtResource("8_ht62w")
 target_sprite = NodePath("../Sprite2D")
 
-[node name="Camera2D" type="Camera2D" parent="SubViewport" unique_id=889532831 groups=["creature_sillhouette_camera"]]
+[node name="Camera2D" type="Camera2D" parent="SubViewport" unique_id=889532831]
+visible = false
 visibility_layer = 2
 position = Vector2(576, 324)
 
+[node name="SubViewportDepth" type="SubViewport" parent="." unique_id=404676910 node_paths=PackedStringArray("target_sprite")]
+transparent_bg = true
+canvas_item_default_texture_filter = 0
+gui_snap_controls_to_pixels = false
+positional_shadow_atlas_16_bits = false
+canvas_cull_mask = 4293918723
+size = Vector2i(1152, 648)
+render_target_update_mode = 4
+script = ExtResource("8_ht62w")
+target_sprite = NodePath("../Sprite2D2")
+
+[node name="Camera3D" type="Camera3D" parent="SubViewportDepth" unique_id=1492840912 node_paths=PackedStringArray("camera_2d", "target_sprite") groups=["creature_sillhouette_camera"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 576, -324, 100)
+keep_aspect = 0
+projection = 1
+script = ExtResource("8_rl6vq")
+camera_2d = NodePath("../../Camera2D")
+target_sprite = NodePath("../../Sprite2D2")
+
+[node name="CSGSphere3D" type="CSGSphere3D" parent="SubViewportDepth/Camera3D" unique_id=486550901]
+transform = Transform3D(576, 0, 0, 0, 562, 0, 0, 0, 1, 0, 0, -3.368)
+visible = false
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="SubViewportDepth/Camera3D" unique_id=534451791]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, -100)
+visible = false
+mesh = SubResource("QuadMesh_ht62w")
+surface_material_override/0 = SubResource("ShaderMaterial_ht62w")
+
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1242082381]
 visible = false
+
+[node name="Sprite2D2" type="Sprite2D" parent="." unique_id=489435128]
+visible = false
+position = Vector2(576, 324)
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=956733868]
+position = Vector2(576, 324)
 
 [connection signal="draw" from="flipper_creature" to="flipper_creature" method="_on_draw"]

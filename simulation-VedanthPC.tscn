@@ -1,0 +1,93 @@
+[gd_scene format=3 uid="uid://msc10hbnfu7g"]
+
+[ext_resource type="Script" uid="uid://32oib8f4l5rr" path="res://simManager.gd" id="1_nobap"]
+[ext_resource type="Script" uid="uid://bsnt7g2xlx6qj" path="res://sim_passer_box.gd" id="5_a4gmg"]
+[ext_resource type="PackedScene" uid="uid://cmjr4148mnu5a" path="res://squid.tscn" id="5_cj7xb"]
+[ext_resource type="Script" uid="uid://vtq0ns0oi3ci" path="res://flipper_testing.gd" id="6_bmcrv"]
+[ext_resource type="Texture2D" uid="uid://dqvpdcyocvqhb" path="res://Square.png" id="6_f5cwd"]
+[ext_resource type="Shader" uid="uid://c1ropmxjotqnw" path="res://shaders/squid_body_shader.gdshader" id="6_nobap"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_q6r6c"]
+size = Vector2(1070, 121)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bmcrv"]
+shader = ExtResource("6_nobap")
+shader_parameter/body_color = Color(0, 0, 0, 1)
+shader_parameter/tentacle_fade_color = Color(0, 0, 0, 1)
+shader_parameter/tentacle_color_noise_scale = 0.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_bmcrv"]
+
+[node name="simulation" type="Node2D" unique_id=965392939]
+
+[node name="simManager" type="Node" parent="." unique_id=1861155441 groups=["simManager"]]
+script = ExtResource("1_nobap")
+spatial_hash_grid_size = 40.0
+integration_substeps = 2
+num_constraint_iterations = 3
+
+[node name="RigidBody2D" type="RigidBody2D" parent="." unique_id=432479860]
+position = Vector2(1028, 229.00002)
+rotation = 1.9839436
+gravity_scale = 0.0
+freeze = true
+script = ExtResource("5_a4gmg")
+
+[node name="Sprite2D" type="Sprite2D" parent="RigidBody2D" unique_id=924561887]
+scale = Vector2(4.1854696, 0.47550473)
+texture = ExtResource("6_f5cwd")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RigidBody2D" unique_id=1250736563]
+position = Vector2(0, -0.5)
+shape = SubResource("RectangleShape2D_q6r6c")
+
+[node name="RigidBody2D2" type="RigidBody2D" parent="." unique_id=2029284632]
+position = Vector2(455, 447)
+gravity_scale = 0.0
+freeze = true
+script = ExtResource("5_a4gmg")
+
+[node name="Sprite2D" type="Sprite2D" parent="RigidBody2D2" unique_id=1679739516]
+texture_repeat = 1
+scale = Vector2(4.1854696, 0.47550473)
+texture = ExtResource("6_f5cwd")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RigidBody2D2" unique_id=1816170847]
+position = Vector2(0, -0.5)
+shape = SubResource("RectangleShape2D_q6r6c")
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=19356857]
+modulate = Color(0.61902547, 1, 0.8213127, 1)
+z_index = -2
+material = SubResource("ShaderMaterial_bmcrv")
+position = Vector2(240, 493)
+scale = Vector2(-183.60002, 175.9)
+mesh = SubResource("BoxMesh_bmcrv")
+
+[node name="squid" parent="." unique_id=1481658730 instance=ExtResource("5_cj7xb")]
+position = Vector2(208, 188)
+
+[node name="flipper" type="Node2D" parent="." unique_id=139624829]
+position = Vector2(547, 232)
+script = ExtResource("6_bmcrv")
+node_dist = 40.0
+node_mass = 3.0
+node_radius = 20.0
+node_damping = 2.0
+collision_compliance = 9.999999999999972e-06
+drawColorDebug = Color(1, 0, 0, 1)
+debugOtherDrawColor = Color(0, 1, 0, 1)
+
+[node name="flipper2" type="Node2D" parent="." unique_id=1060358022]
+position = Vector2(506, 128)
+script = ExtResource("6_bmcrv")
+node_dist = 40.0
+node_mass = 3.0
+node_radius = 20.0
+node_damping = 2.0
+collision_compliance = 9.999999999999972e-06
+drawColorDebug = Color(1, 0, 0, 1)
+debugOtherDrawColor = Color(0, 1, 0, 1)
+
+[connection signal="draw" from="flipper" to="flipper" method="_on_draw"]
+[connection signal="draw" from="flipper2" to="flipper2" method="_on_draw"]
